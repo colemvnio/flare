@@ -6,7 +6,7 @@
 		"flare": "./dist/cli.js"
 	},
 	"scripts": {
-		"build": "tsup",
+		"build": "tsup src/cli.ts --format esm --out-dir dist",
 		"test": "jest",
 		"lint": "biome lint src"
 	},
