@@ -2,6 +2,12 @@
 	"name": "@flare/types",
 	"version": "0.0.1",
 	"private": true,
-	"main": "index.ts",
-	"types": "index.ts"
+	"type": "module",
+	"exports": {
+		".": {
+			"types": "./index.ts",
+			"default": "./index.ts"
+		}
+	},
+	"types": "./index.ts"
 }
