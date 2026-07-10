@@ -1,5 +1,6 @@
 import { defineCommand, runMain } from 'citty';
 import { list } from './commands/list.js';
+import { setup } from './commands/setup.js';
 
 const main = defineCommand({
 	meta: {
@@ -11,6 +12,12 @@ const main = defineCommand({
 			meta: { description: 'List available artifacts from the catalog.' },
 			async run() {
 				await list();
+			},
+		}),
+		setup: defineCommand({
+			meta: { description: 'Authenticate and configure Flare.' },
+			async run() {
+				await setup();
 			},
 		}),
 	},
