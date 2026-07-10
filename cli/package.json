@@ -11,15 +11,19 @@
 		"lint": "biome lint src"
 	},
 	"dependencies": {
+		"@clack/prompts": "^1.7.0",
 		"@flare/types": "workspace:*",
 		"citty": "0.2.2",
+		"figlet": "^1.11.0",
+		"gradient-string": "^3.0.0",
 		"gray-matter": "4.0.3",
 		"picocolors": "1.1.1"
 	},
 	"devDependencies": {
-		"typescript": "6.0.3",
+		"@types/figlet": "^1.7.0",
+		"@types/node": "24.13.2",
 		"tsup": "8.5.1",
-		"vitest": "3.2.4",
-		"@types/node": "24.13.2"
+		"typescript": "6.0.3",
+		"vitest": "3.2.4"
 	}
 }
