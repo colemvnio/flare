@@ -49,7 +49,10 @@ export async function fetchCatalog(): Promise<FlareJson> {
 	}
 
 	const url = toRawUrl(config.remote);
-	const response = await fetch(url);
+	const headers: Record<string, string> = config.githubToken
+		? { Authorization: `Bearer ${config.githubToken}` }
+		: {};
+	const response = await fetch(url, { headers });
 
 	if (!response.ok) {
 		throw new Error(
