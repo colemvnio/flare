@@ -57,7 +57,7 @@ describe('fetchCatalog', () => {
 		describe('When fetchCatalog is called', () => {
 			it('Then fetches from the raw GitHub URL', async () => {
 				await fetchCatalog();
-				expect(mockFetch).toHaveBeenCalledWith(RAW_URL);
+				expect(mockFetch).toHaveBeenCalledWith(RAW_URL, { headers: {} });
 			});
 
 			it('Then writes the result to the cache', async () => {
@@ -109,7 +109,7 @@ describe('fetchCatalog', () => {
 		describe('When fetchCatalog is called', () => {
 			it('Then re-fetches from the remote', async () => {
 				await fetchCatalog();
-				expect(mockFetch).toHaveBeenCalledWith(RAW_URL);
+				expect(mockFetch).toHaveBeenCalledWith(RAW_URL, { headers: {} });
 			});
 		});
 	});
