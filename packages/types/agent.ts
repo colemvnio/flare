@@ -1,6 +1,12 @@
 import type { ArtifactType } from './artifact.js';
 
-export type AgentType = 'claude-code' | 'codex' | 'opencode';
+export type AgentType =
+	| 'claude-code'
+	| 'codex'
+	| 'opencode'
+	| 'gemini-cli'
+	| 'github-copilot'
+	| 'windsurf';
 
 export interface AgentConfig {
 	name: AgentType;
