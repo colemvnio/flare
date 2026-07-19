@@ -42,15 +42,6 @@ async function resolveGitHubUser(token: string): Promise<string | null> {
 	}
 }
 
-function isGhInstalled(): boolean {
-	try {
-		execSync('gh --version', { stdio: 'ignore' });
-		return true;
-	} catch {
-		return false;
-	}
-}
-
 export async function setup(): Promise<void> {
 	console.clear();
 	renderBanner();
@@ -100,24 +91,14 @@ export async function setup(): Promise<void> {
 
 	if (method === 'auto') {
 		const s = spinner();
-		s.start('Checking for GitHub CLI…');
-		await new Promise((r) => setTimeout(r, 400));
-
-		if (!isGhInstalled()) {
-			s.stop('GitHub CLI not found.');
-			cancel(
-				'Install it from https://cli.github.com, run `gh auth login`, then try again.',
-			);
-			process.exit(1);
-		}
-
-		s.message('Fetching token…');
-		await new Promise((r) => setTimeout(r, 300));
+		s.start('Fetching GitHub token…');
 		token = getGhToken();
 
 		if (!token) {
-			s.stop('Not authenticated.');
-			cancel('Run `gh auth login` first, then try again.');
+			s.stop('Not found.');
+			cancel(
+				'GitHub CLI not found or not authenticated. Install from https://cli.github.com then run `gh auth login`.',
+			);
 			process.exit(1);
 		}
 
