@@ -99,9 +99,7 @@ async function resolveCatalog(
 	isOrg: boolean,
 ): Promise<string> {
 	const checkSpin = spinner();
-	checkSpin.start(
-		`Checking for catalog at github.com/${owner}/${CATALOG_REPO}…`,
-	);
+	checkSpin.start('Checking for existing catalog…');
 	const exists = await repoExists(token, owner, CATALOG_REPO);
 
 	if (exists) {
@@ -112,9 +110,7 @@ async function resolveCatalog(
 	checkSpin.stop('No catalog found.');
 
 	const forkSpin = spinner();
-	forkSpin.start(
-		`Forking ${CATALOG_OWNER}/${CATALOG_REPO} into ${owner}…`,
-	);
+	forkSpin.start('Setting up your catalog…');
 
 	try {
 		const forkUrl = await forkRepo(
@@ -122,9 +118,6 @@ async function resolveCatalog(
 			CATALOG_OWNER,
 			CATALOG_REPO,
 			isOrg ? owner : undefined,
-		);
-		forkSpin.message(
-			`Waiting for github.com/${owner}/${CATALOG_REPO} to be ready…`,
 		);
 		await waitForRepo(token, owner, CATALOG_REPO);
 		forkSpin.stop('Catalog ready.');
