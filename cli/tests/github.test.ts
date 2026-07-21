@@ -1,4 +1,10 @@
-import { forkRepo, getAuthenticatedUser, waitForRepo } from '../src/github.js';
+import {
+	forkRepo,
+	getAuthenticatedUser,
+	getUserOrgs,
+	repoExists,
+	waitForRepo,
+} from '../src/github.js';
 
 const TOKEN = 'ghp_test';
 
@@ -10,9 +16,7 @@ describe('getAuthenticatedUser', () => {
 		vi.stubGlobal('fetch', mockFetch);
 	});
 
-	afterEach(() => {
-		vi.unstubAllGlobals();
-	});
+	afterEach(() => vi.unstubAllGlobals());
 
 	describe('Given a valid token', () => {
 		beforeEach(() => {
@@ -60,6 +64,92 @@ describe('getAuthenticatedUser', () => {
 	});
 });
 
+describe('getUserOrgs', () => {
+	let mockFetch: ReturnType<typeof vi.fn>;
+
+	beforeEach(() => {
+		mockFetch = vi.fn();
+		vi.stubGlobal('fetch', mockFetch);
+	});
+
+	afterEach(() => vi.unstubAllGlobals());
+
+	describe('Given the user belongs to orgs', () => {
+		beforeEach(() => {
+			mockFetch.mockResolvedValue({
+				ok: true,
+				json: () =>
+					Promise.resolve([{ login: 'acme' }, { login: 'widget-co' }]),
+			});
+		});
+
+		it('Then returns the org login names', async () => {
+			expect(await getUserOrgs(TOKEN)).toEqual(['acme', 'widget-co']);
+		});
+
+		it('Then calls /user/orgs with Bearer auth', async () => {
+			await getUserOrgs(TOKEN);
+			expect(mockFetch).toHaveBeenCalledWith(
+				'https://api.github.com/user/orgs',
+				expect.objectContaining({
+					headers: expect.objectContaining({
+						Authorization: `Bearer ${TOKEN}`,
+					}),
+				}),
+			);
+		});
+	});
+
+	describe('Given the user has no orgs', () => {
+		beforeEach(() => {
+			mockFetch.mockResolvedValue({
+				ok: true,
+				json: () => Promise.resolve([]),
+			});
+		});
+
+		it('Then returns an empty array', async () => {
+			expect(await getUserOrgs(TOKEN)).toEqual([]);
+		});
+	});
+
+	describe('Given the API returns an error', () => {
+		beforeEach(() => {
+			mockFetch.mockResolvedValue({ ok: false, status: 403 });
+		});
+
+		it('Then returns an empty array', async () => {
+			expect(await getUserOrgs(TOKEN)).toEqual([]);
+		});
+	});
+});
+
+describe('repoExists', () => {
+	let mockFetch: ReturnType<typeof vi.fn>;
+
+	beforeEach(() => {
+		mockFetch = vi.fn();
+		vi.stubGlobal('fetch', mockFetch);
+	});
+
+	afterEach(() => vi.unstubAllGlobals());
+
+	it('Then returns true when the repo exists', async () => {
+		mockFetch.mockResolvedValue({ ok: true });
+		expect(await repoExists(TOKEN, 'acme', 'flare')).toBe(true);
+	});
+
+	it('Then returns false when the repo is missing', async () => {
+		mockFetch.mockResolvedValue({ ok: false, status: 404 });
+		expect(await repoExists(TOKEN, 'acme', 'flare')).toBe(false);
+	});
+
+	it('Then returns false when fetch throws', async () => {
+		mockFetch.mockRejectedValue(new Error('Network error'));
+		expect(await repoExists(TOKEN, 'acme', 'flare')).toBe(false);
+	});
+});
+
 describe('forkRepo', () => {
 	let mockFetch: ReturnType<typeof vi.fn>;
 
@@ -68,36 +158,44 @@ describe('forkRepo', () => {
 		vi.stubGlobal('fetch', mockFetch);
 	});
 
-	afterEach(() => {
-		vi.unstubAllGlobals();
-	});
+	afterEach(() => vi.unstubAllGlobals());
 
-	describe('Given the fork succeeds', () => {
+	describe('Given the fork succeeds for a personal account', () => {
 		beforeEach(() => {
 			mockFetch.mockResolvedValue({
 				ok: true,
 				json: () =>
-					Promise.resolve({
-						html_url: 'https://github.com/testuser/flare',
-						full_name: 'testuser/flare',
-					}),
+					Promise.resolve({ html_url: 'https://github.com/testuser/flare' }),
 			});
 		});
 
 		it('Then returns the fork html_url', async () => {
-			const url = await forkRepo(TOKEN, 'colemvnio', 'flare');
-			expect(url).toBe('https://github.com/testuser/flare');
+			expect(await forkRepo(TOKEN, 'colemvnio', 'flare')).toBe(
+				'https://github.com/testuser/flare',
+			);
 		});
 
-		it('Then POSTs to the forks endpoint with default_branch_only', async () => {
+		it('Then POSTs without an organization field', async () => {
 			await forkRepo(TOKEN, 'colemvnio', 'flare');
-			expect(mockFetch).toHaveBeenCalledWith(
-				'https://api.github.com/repos/colemvnio/flare/forks',
-				expect.objectContaining({
-					method: 'POST',
-					body: JSON.stringify({ default_branch_only: true }),
-				}),
-			);
+			const body = JSON.parse(mockFetch.mock.calls[0][1].body);
+			expect(body).not.toHaveProperty('organization');
+			expect(body.default_branch_only).toBe(true);
+		});
+	});
+
+	describe('Given the fork targets an org', () => {
+		beforeEach(() => {
+			mockFetch.mockResolvedValue({
+				ok: true,
+				json: () =>
+					Promise.resolve({ html_url: 'https://github.com/acme/flare' }),
+			});
+		});
+
+		it('Then includes the organization field in the POST body', async () => {
+			await forkRepo(TOKEN, 'colemvnio', 'flare', 'acme');
+			const body = JSON.parse(mockFetch.mock.calls[0][1].body);
+			expect(body.organization).toBe('acme');
 		});
 	});
 
@@ -111,9 +209,7 @@ describe('forkRepo', () => {
 		});
 
 		it('Then throws with the status in the message', async () => {
-			await expect(forkRepo(TOKEN, 'colemvnio', 'flare')).rejects.toThrow(
-				'403',
-			);
+			await expect(forkRepo(TOKEN, 'colemvnio', 'flare')).rejects.toThrow('403');
 		});
 	});
 });
@@ -126,16 +222,14 @@ describe('waitForRepo', () => {
 		vi.stubGlobal('fetch', mockFetch);
 	});
 
-	afterEach(() => {
-		vi.unstubAllGlobals();
-	});
+	afterEach(() => vi.unstubAllGlobals());
 
 	describe('Given the repo is immediately available', () => {
 		beforeEach(() => {
 			mockFetch.mockResolvedValue({ ok: true });
 		});
 
-		it('Then resolves without polling', async () => {
+		it('Then resolves on the first poll', async () => {
 			await expect(
 				waitForRepo(TOKEN, 'testuser', 'flare', { timeoutMs: 5_000, pollMs: 0 }),
 			).resolves.toBeUndefined();

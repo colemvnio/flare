@@ -22,15 +22,49 @@ export async function getAuthenticatedUser(
 	}
 }
 
+export async function getUserOrgs(
+	token: string,
+): Promise<string[]> {
+	try {
+		const res = await fetch(`${GITHUB_API}/user/orgs`, {
+			headers: ghHeaders(token),
+		});
+		if (!res.ok) return [];
+		const orgs = (await res.json()) as { login: string }[];
+		return orgs.map((org) => org.login);
+	} catch {
+		return [];
+	}
+}
+
+export async function repoExists(
+	token: string,
+	owner: string,
+	repo: string,
+): Promise<boolean> {
+	try {
+		const res = await fetch(`${GITHUB_API}/repos/${owner}/${repo}`, {
+			headers: ghHeaders(token),
+		});
+		return res.ok;
+	} catch {
+		return false;
+	}
+}
+
 export async function forkRepo(
 	token: string,
 	owner: string,
 	repo: string,
+	organization?: string,
 ): Promise<string> {
+	const body: Record<string, unknown> = { default_branch_only: true };
+	if (organization) body.organization = organization;
+
 	const res = await fetch(`${GITHUB_API}/repos/${owner}/${repo}/forks`, {
 		method: 'POST',
 		headers: { ...ghHeaders(token), 'Content-Type': 'application/json' },
-		body: JSON.stringify({ default_branch_only: true }),
+		body: JSON.stringify(body),
 	});
 
 	if (!res.ok) {

@@ -1,7 +1,6 @@
 import { execSync } from 'node:child_process';
 import {
 	cancel,
-	confirm,
 	intro,
 	isCancel,
 	note,
@@ -9,6 +8,7 @@ import {
 	password,
 	select,
 	spinner,
+	text,
 } from '@clack/prompts';
 import figlet from 'figlet';
 import gradient from 'gradient-string';
@@ -16,6 +16,8 @@ import { readConfig, writeConfig } from '../config.js';
 import {
 	forkRepo,
 	getAuthenticatedUser,
+	getUserOrgs,
+	repoExists,
 	waitForRepo,
 } from '../github.js';
 
@@ -35,6 +37,101 @@ function getGhToken(): string | null {
 		return execSync('gh auth token', { encoding: 'utf-8' }).trim();
 	} catch {
 		return null;
+	}
+}
+
+async function pickOwner(token: string, username: string): Promise<{ owner: string; isOrg: boolean }> {
+	const catalogType = await select({
+		message: 'Who are you setting up for?',
+		options: [
+			{ value: 'individual', label: 'Just me', hint: 'personal skills catalog' },
+			{ value: 'team', label: 'A team or company', hint: 'shared org catalog' },
+		],
+	});
+
+	if (isCancel(catalogType)) {
+		cancel('Setup cancelled.');
+		process.exit(0);
+	}
+
+	if (catalogType === 'individual') {
+		return { owner: username, isOrg: false };
+	}
+
+	// Team: try to list orgs from GitHub
+	const orgsSpin = spinner();
+	orgsSpin.start('Fetching your GitHub orgs…');
+	const orgs = await getUserOrgs(token);
+	orgsSpin.stop(orgs.length > 0 ? `Found ${orgs.length} org(s).` : 'No orgs found.');
+
+	if (orgs.length > 0) {
+		const picked = await select({
+			message: 'Which org?',
+			options: orgs.map((org) => ({ value: org, label: org })),
+		});
+
+		if (isCancel(picked)) {
+			cancel('Setup cancelled.');
+			process.exit(0);
+		}
+
+		return { owner: picked as string, isOrg: true };
+	}
+
+	// Fallback: manual input
+	const orgInput = await text({
+		message: 'GitHub org name?',
+		placeholder: 'acme',
+		validate: (val) => (val?.trim() ? undefined : 'Org name is required.'),
+	});
+
+	if (isCancel(orgInput)) {
+		cancel('Setup cancelled.');
+		process.exit(0);
+	}
+
+	return { owner: (orgInput as string).trim(), isOrg: true };
+}
+
+async function resolveCatalog(
+	token: string,
+	owner: string,
+	isOrg: boolean,
+): Promise<string> {
+	const checkSpin = spinner();
+	checkSpin.start(
+		`Checking for catalog at github.com/${owner}/${CATALOG_REPO}…`,
+	);
+	const exists = await repoExists(token, owner, CATALOG_REPO);
+
+	if (exists) {
+		checkSpin.stop('Found existing catalog.');
+		return `https://github.com/${owner}/${CATALOG_REPO}`;
+	}
+
+	checkSpin.stop('No catalog found.');
+
+	const forkSpin = spinner();
+	forkSpin.start(
+		`Forking ${CATALOG_OWNER}/${CATALOG_REPO} into ${owner}…`,
+	);
+
+	try {
+		const forkUrl = await forkRepo(
+			token,
+			CATALOG_OWNER,
+			CATALOG_REPO,
+			isOrg ? owner : undefined,
+		);
+		forkSpin.message(
+			`Waiting for github.com/${owner}/${CATALOG_REPO} to be ready…`,
+		);
+		await waitForRepo(token, owner, CATALOG_REPO);
+		forkSpin.stop('Catalog ready.');
+		return forkUrl;
+	} catch (err) {
+		forkSpin.stop('Failed.');
+		throw err;
 	}
 }
 
@@ -124,41 +221,18 @@ export async function setup(): Promise<void> {
 
 	verifySpin.stop('Token verified.');
 
-	// Catalog setup
-	const wantCatalog = await confirm({
-		message: 'Set up your skills catalog on GitHub?',
-	});
+	const { owner, isOrg } = await pickOwner(token, username);
 
-	if (isCancel(wantCatalog)) {
-		cancel('Setup cancelled.');
-		process.exit(0);
-	}
-
-	let remote: string | undefined;
-
-	if (wantCatalog) {
-		const catalogSpin = spinner();
-		catalogSpin.start(`Forking ${CATALOG_OWNER}/${CATALOG_REPO}…`);
-		try {
-			const forkUrl = await forkRepo(token, CATALOG_OWNER, CATALOG_REPO);
-			catalogSpin.message('Waiting for your catalog to be ready…');
-			await waitForRepo(token, username, CATALOG_REPO);
-			catalogSpin.stop('Catalog ready.');
-			remote = forkUrl;
-		} catch (err) {
-			catalogSpin.stop('Failed.');
-			cancel(err instanceof Error ? err.message : String(err));
-			process.exit(1);
-		}
-	}
-
-	const config = readConfig();
+	let remote: string;
 	try {
-		writeConfig({
-			...config,
-			githubToken: token,
-			...(remote ? { remote } : {}),
-		});
+		remote = await resolveCatalog(token, owner, isOrg);
+	} catch (err) {
+		cancel(err instanceof Error ? err.message : String(err));
+		process.exit(1);
+	}
+
+	try {
+		writeConfig({ ...readConfig(), githubToken: token, remote });
 	} catch {
 		cancel(
 			'Failed to write config to ~/.flare/config.json. Check directory permissions.',
@@ -166,10 +240,9 @@ export async function setup(): Promise<void> {
 		process.exit(1);
 	}
 
-	const catalogNote = remote
-		? `github.com/${username}/${CATALOG_REPO}`
-		: config.remote;
-
-	note(`Logged in as @${username} on github.com\nCatalog: ${catalogNote}`, 'Connected');
+	note(
+		`Logged in as @${username} on github.com\nCatalog: ${remote.replace('https://github.com/', 'github.com/')}`,
+		'Connected',
+	);
 	outro("You're all set! Run `flare list` to see available skills.");
 }
