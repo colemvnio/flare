@@ -6,6 +6,11 @@ import { pull } from './commands/pull.js';
 import { pushSkill } from './commands/push.js';
 import { setup } from './commands/setup.js';
 
+process.on('SIGINT', () => {
+	cancel('Cancelled.');
+	process.exit(0);
+});
+
 process.on('uncaughtException', (err) => {
 	cancel(err instanceof Error ? err.message : String(err));
 	process.exit(1);
