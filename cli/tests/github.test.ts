@@ -1,8 +1,8 @@
 import {
+	checkRepo,
 	forkRepo,
 	getAuthenticatedUser,
 	getUserOrgs,
-	repoExists,
 	waitForRepo,
 } from '../src/github.js';
 
@@ -22,12 +22,12 @@ describe('getAuthenticatedUser', () => {
 		beforeEach(() => {
 			mockFetch.mockResolvedValue({
 				ok: true,
-				json: () => Promise.resolve({ login: 'colemvnio' }),
+				json: () => Promise.resolve({ login: 'testuser' }),
 			});
 		});
 
 		it('Then returns the GitHub username', async () => {
-			expect(await getAuthenticatedUser(TOKEN)).toBe('colemvnio');
+			expect(await getAuthenticatedUser(TOKEN)).toBe('testuser');
 		});
 
 		it('Then calls /user with Bearer auth', async () => {
@@ -83,8 +83,9 @@ describe('getUserOrgs', () => {
 			});
 		});
 
-		it('Then returns the org login names', async () => {
-			expect(await getUserOrgs(TOKEN)).toEqual(['acme', 'widget-co']);
+		it('Then returns ok:true with the org login names', async () => {
+			const result = await getUserOrgs(TOKEN);
+			expect(result).toEqual({ ok: true, orgs: ['acme', 'widget-co'] });
 		});
 
 		it('Then calls /user/orgs with Bearer auth', async () => {
@@ -108,23 +109,43 @@ describe('getUserOrgs', () => {
 			});
 		});
 
-		it('Then returns an empty array', async () => {
-			expect(await getUserOrgs(TOKEN)).toEqual([]);
+		it('Then returns ok:true with an empty array', async () => {
+			expect(await getUserOrgs(TOKEN)).toEqual({ ok: true, orgs: [] });
 		});
 	});
 
-	describe('Given the API returns an error', () => {
+	describe('Given the API returns 403', () => {
 		beforeEach(() => {
 			mockFetch.mockResolvedValue({ ok: false, status: 403 });
 		});
 
-		it('Then returns an empty array', async () => {
-			expect(await getUserOrgs(TOKEN)).toEqual([]);
+		it('Then returns ok:false with scopeError:true', async () => {
+			expect(await getUserOrgs(TOKEN)).toEqual({ ok: false, scopeError: true });
+		});
+	});
+
+	describe('Given the API returns another error', () => {
+		beforeEach(() => {
+			mockFetch.mockResolvedValue({ ok: false, status: 500 });
+		});
+
+		it('Then returns ok:true with an empty array', async () => {
+			expect(await getUserOrgs(TOKEN)).toEqual({ ok: true, orgs: [] });
+		});
+	});
+
+	describe('Given fetch throws', () => {
+		beforeEach(() => {
+			mockFetch.mockRejectedValue(new Error('Network error'));
+		});
+
+		it('Then returns ok:true with an empty array', async () => {
+			expect(await getUserOrgs(TOKEN)).toEqual({ ok: true, orgs: [] });
 		});
 	});
 });
 
-describe('repoExists', () => {
+describe('checkRepo', () => {
 	let mockFetch: ReturnType<typeof vi.fn>;
 
 	beforeEach(() => {
@@ -134,19 +155,24 @@ describe('repoExists', () => {
 
 	afterEach(() => vi.unstubAllGlobals());
 
-	it('Then returns true when the repo exists', async () => {
+	it('Then returns "exists" when the repo is found', async () => {
 		mockFetch.mockResolvedValue({ ok: true });
-		expect(await repoExists(TOKEN, 'acme', 'flare')).toBe(true);
+		expect(await checkRepo(TOKEN, 'acme', 'flare')).toBe('exists');
 	});
 
-	it('Then returns false when the repo is missing', async () => {
+	it('Then returns "not-found" on 404', async () => {
 		mockFetch.mockResolvedValue({ ok: false, status: 404 });
-		expect(await repoExists(TOKEN, 'acme', 'flare')).toBe(false);
+		expect(await checkRepo(TOKEN, 'acme', 'flare')).toBe('not-found');
 	});
 
-	it('Then returns false when fetch throws', async () => {
+	it('Then returns "error" on other HTTP errors', async () => {
+		mockFetch.mockResolvedValue({ ok: false, status: 500 });
+		expect(await checkRepo(TOKEN, 'acme', 'flare')).toBe('error');
+	});
+
+	it('Then returns "error" when fetch throws', async () => {
 		mockFetch.mockRejectedValue(new Error('Network error'));
-		expect(await repoExists(TOKEN, 'acme', 'flare')).toBe(false);
+		expect(await checkRepo(TOKEN, 'acme', 'flare')).toBe('error');
 	});
 });
 
@@ -170,13 +196,13 @@ describe('forkRepo', () => {
 		});
 
 		it('Then returns the fork html_url', async () => {
-			expect(await forkRepo(TOKEN, 'colemvnio', 'flare')).toBe(
+			expect(await forkRepo(TOKEN, 'upstream-owner', 'flare')).toBe(
 				'https://github.com/testuser/flare',
 			);
 		});
 
 		it('Then POSTs without an organization field', async () => {
-			await forkRepo(TOKEN, 'colemvnio', 'flare');
+			await forkRepo(TOKEN, 'upstream-owner', 'flare');
 			const body = JSON.parse(mockFetch.mock.calls[0][1].body);
 			expect(body).not.toHaveProperty('organization');
 			expect(body.default_branch_only).toBe(true);
@@ -193,7 +219,7 @@ describe('forkRepo', () => {
 		});
 
 		it('Then includes the organization field in the POST body', async () => {
-			await forkRepo(TOKEN, 'colemvnio', 'flare', 'acme');
+			await forkRepo(TOKEN, 'upstream-owner', 'flare', 'acme');
 			const body = JSON.parse(mockFetch.mock.calls[0][1].body);
 			expect(body.organization).toBe('acme');
 		});
@@ -205,11 +231,12 @@ describe('forkRepo', () => {
 				ok: false,
 				status: 403,
 				statusText: 'Forbidden',
+				text: () => Promise.resolve(''),
 			});
 		});
 
 		it('Then throws with the status in the message', async () => {
-			await expect(forkRepo(TOKEN, 'colemvnio', 'flare')).rejects.toThrow('403');
+			await expect(forkRepo(TOKEN, 'upstream-owner', 'flare')).rejects.toThrow('403');
 		});
 	});
 });

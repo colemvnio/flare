@@ -14,15 +14,17 @@ import figlet from 'figlet';
 import gradient from 'gradient-string';
 import { readConfig, writeConfig } from '../config.js';
 import {
+	CATALOG_DEFAULT_REMOTE,
+	CATALOG_OWNER,
+	CATALOG_REPO,
+} from '../constants.js';
+import {
+	checkRepo,
 	forkRepo,
 	getAuthenticatedUser,
 	getUserOrgs,
-	repoExists,
 	waitForRepo,
 } from '../github.js';
-
-const CATALOG_OWNER = 'colemvnio';
-const CATALOG_REPO = 'flare';
 
 function renderBanner(): void {
 	const art = figlet.textSync('FLARE', { font: 'Slant', width: 80 });
@@ -40,7 +42,10 @@ function getGhToken(): string | null {
 	}
 }
 
-async function pickOwner(token: string, username: string): Promise<{ owner: string; isOrg: boolean }> {
+async function pickOwner(
+	token: string,
+	username: string,
+): Promise<{ owner: string; isOrg: boolean }> {
 	const catalogType = await select({
 		message: 'Who are you setting up for?',
 		options: [
@@ -61,7 +66,17 @@ async function pickOwner(token: string, username: string): Promise<{ owner: stri
 	// Team: try to list orgs from GitHub
 	const orgsSpin = spinner();
 	orgsSpin.start('Fetching your GitHub orgs…');
-	const orgs = await getUserOrgs(token);
+	const orgResult = await getUserOrgs(token);
+
+	if (!orgResult.ok && orgResult.scopeError) {
+		orgsSpin.stop('Could not fetch orgs.');
+		cancel(
+			'Your token needs the read:org scope. Re-generate it at github.com/settings/tokens and run `flare setup` again.',
+		);
+		process.exit(1);
+	}
+
+	const orgs = orgResult.ok ? orgResult.orgs : [];
 	orgsSpin.stop(orgs.length > 0 ? `Found ${orgs.length} org(s).` : 'No orgs found.');
 
 	if (orgs.length > 0) {
@@ -98,19 +113,23 @@ async function resolveCatalog(
 	owner: string,
 	isOrg: boolean,
 ): Promise<string> {
-	const checkSpin = spinner();
-	checkSpin.start('Checking for existing catalog…');
-	const exists = await repoExists(token, owner, CATALOG_REPO);
+	const catalogSpin = spinner();
+	catalogSpin.start('Checking for existing catalog…');
+	const check = await checkRepo(token, owner, CATALOG_REPO);
 
-	if (exists) {
-		checkSpin.stop('Found existing catalog.');
+	if (check === 'exists') {
+		catalogSpin.stop('Found existing catalog.');
 		return `https://github.com/${owner}/${CATALOG_REPO}`;
 	}
 
-	checkSpin.stop('No catalog found.');
+	if (check === 'error') {
+		catalogSpin.stop('Could not access catalog.');
+		throw new Error(
+			`Could not access github.com/${owner}/${CATALOG_REPO}. Check your token permissions and try again.`,
+		);
+	}
 
-	const forkSpin = spinner();
-	forkSpin.start('Setting up your catalog…');
+	catalogSpin.message('Setting up your catalog…');
 
 	try {
 		const forkUrl = await forkRepo(
@@ -120,10 +139,10 @@ async function resolveCatalog(
 			isOrg ? owner : undefined,
 		);
 		await waitForRepo(token, owner, CATALOG_REPO);
-		forkSpin.stop('Catalog ready.');
+		catalogSpin.stop('Catalog ready.');
 		return forkUrl;
 	} catch (err) {
-		forkSpin.stop('Failed.');
+		catalogSpin.stop('Failed.');
 		throw err;
 	}
 }
@@ -173,14 +192,14 @@ export async function setup(): Promise<void> {
 		process.exit(0);
 	}
 
-	let token: string | null = null;
+	let token = '';
 
 	if (method === 'auto') {
 		const tokenSpin = spinner();
 		tokenSpin.start('Fetching GitHub token…');
-		token = getGhToken();
+		const ghToken = getGhToken();
 
-		if (!token) {
+		if (!ghToken) {
 			tokenSpin.stop('Not found.');
 			cancel(
 				'GitHub CLI not found or not authenticated. Install from https://cli.github.com then run `gh auth login`.',
@@ -188,6 +207,7 @@ export async function setup(): Promise<void> {
 			process.exit(1);
 		}
 
+		token = ghToken;
 		tokenSpin.stop('Token fetched.');
 	} else {
 		const input = await password({
@@ -224,8 +244,16 @@ export async function setup(): Promise<void> {
 		process.exit(1);
 	}
 
+	const existingConfig = readConfig();
 	try {
-		writeConfig({ ...readConfig(), githubToken: token, remote });
+		writeConfig({
+			...existingConfig,
+			githubToken: token,
+			// Only update remote if it was the default or unset
+			remote: existingConfig.remote === CATALOG_DEFAULT_REMOTE
+				? remote
+				: existingConfig.remote,
+		});
 	} catch {
 		cancel(
 			'Failed to write config to ~/.flare/config.json. Check directory permissions.',

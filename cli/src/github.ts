@@ -22,33 +22,40 @@ export async function getAuthenticatedUser(
 	}
 }
 
-export async function getUserOrgs(
-	token: string,
-): Promise<string[]> {
+export type OrgResult =
+	| { ok: true; orgs: string[] }
+	| { ok: false; scopeError: boolean };
+
+export async function getUserOrgs(token: string): Promise<OrgResult> {
 	try {
 		const res = await fetch(`${GITHUB_API}/user/orgs`, {
 			headers: ghHeaders(token),
 		});
-		if (!res.ok) return [];
+		if (res.status === 403) return { ok: false, scopeError: true };
+		if (!res.ok) return { ok: true, orgs: [] };
 		const orgs = (await res.json()) as { login: string }[];
-		return orgs.map((org) => org.login);
+		return { ok: true, orgs: orgs.map((org) => org.login) };
 	} catch {
-		return [];
+		return { ok: true, orgs: [] };
 	}
 }
 
-export async function repoExists(
+export type RepoCheckResult = 'exists' | 'not-found' | 'error';
+
+export async function checkRepo(
 	token: string,
 	owner: string,
 	repo: string,
-): Promise<boolean> {
+): Promise<RepoCheckResult> {
 	try {
 		const res = await fetch(`${GITHUB_API}/repos/${owner}/${repo}`, {
 			headers: ghHeaders(token),
 		});
-		return res.ok;
+		if (res.ok) return 'exists';
+		if (res.status === 404) return 'not-found';
+		return 'error';
 	} catch {
-		return false;
+		return 'error';
 	}
 }
 
@@ -68,7 +75,10 @@ export async function forkRepo(
 	});
 
 	if (!res.ok) {
-		throw new Error(`Failed to fork catalog: ${res.status} ${res.statusText}`);
+		const detail = await res.text().catch(() => '');
+		throw new Error(
+			`Failed to fork catalog: ${res.status} ${res.statusText}${detail ? ` — ${detail}` : ''}`,
+		);
 	}
 
 	// biome-ignore lint/style/useNamingConvention: GitHub API field name
