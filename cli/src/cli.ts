@@ -54,8 +54,17 @@ const main = defineCommand({
 		}),
 		list: defineCommand({
 			meta: { description: 'List available artifacts from the catalog.' },
-			async run() {
-				await list();
+			args: {
+				type: { type: 'string', alias: 't', description: 'Filter by artifact type' },
+				workspace: { type: 'string', alias: 'w', description: 'Filter by workspace' },
+				installed: { type: 'boolean', alias: 'i', description: 'Show only installed artifacts' },
+			},
+			async run({ args }) {
+				await list({
+					type: args.type || undefined,
+					workspace: args.workspace || undefined,
+					installed: args.installed || false,
+				});
 			},
 		}),
 		pull: defineCommand({
@@ -75,6 +84,39 @@ const main = defineCommand({
 			meta: { description: 'Authenticate and configure Flare.' },
 			async run() {
 				await setup();
+			},
+		}),
+		config: defineCommand({
+			meta: { description: 'Read or write Flare config.' },
+			subCommands: {
+				get: defineCommand({
+					meta: { description: 'Get a config value.' },
+					args: {
+						key: { type: 'positional', required: true, description: 'Config key' },
+					},
+					async run({ args }) {
+						const { configGet } = await import('./commands/config.js');
+						configGet(args.key);
+					},
+				}),
+				set: defineCommand({
+					meta: { description: 'Set a config value.' },
+					args: {
+						key: { type: 'positional', required: true, description: 'Config key' },
+						value: { type: 'positional', required: true, description: 'Value to set' },
+					},
+					async run({ args }) {
+						const { configSet } = await import('./commands/config.js');
+						configSet(args.key, args.value);
+					},
+				}),
+				list: defineCommand({
+					meta: { description: 'List all config values.' },
+					async run() {
+						const { configList } = await import('./commands/config.js');
+						configList();
+					},
+				}),
 			},
 		}),
 	},
