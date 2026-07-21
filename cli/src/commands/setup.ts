@@ -90,19 +90,19 @@ export async function setup(): Promise<void> {
 	let token: string | null = null;
 
 	if (method === 'auto') {
-		const s = spinner();
-		s.start('Fetching GitHub token…');
+		const tokenSpin = spinner();
+		tokenSpin.start('Fetching GitHub token…');
 		token = getGhToken();
 
 		if (!token) {
-			s.stop('Not found.');
+			tokenSpin.stop('Not found.');
 			cancel(
 				'GitHub CLI not found or not authenticated. Install from https://cli.github.com then run `gh auth login`.',
 			);
 			process.exit(1);
 		}
 
-		s.stop('Token fetched.');
+		tokenSpin.stop('Token fetched.');
 	} else {
 		const input = await password({
 			message: 'Paste your GitHub personal access token:',
@@ -116,17 +116,17 @@ export async function setup(): Promise<void> {
 		token = input.trim();
 	}
 
-	const s2 = spinner();
-	s2.start('Verifying token…');
+	const verifySpin = spinner();
+	verifySpin.start('Verifying token…');
 	const username = await resolveGitHubUser(token);
 
 	if (!username) {
-		s2.stop('Token verification failed.');
+		verifySpin.stop('Token verification failed.');
 		cancel('Invalid token. Check your PAT and try again.');
 		process.exit(1);
 	}
 
-	s2.stop('Token verified.');
+	verifySpin.stop('Token verified.');
 
 	const config = readConfig();
 	try {

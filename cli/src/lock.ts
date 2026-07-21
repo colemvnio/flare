@@ -34,7 +34,7 @@ export function upsertLockEntry(
 ): void {
 	const path = scope === 'project' ? PROJECT_LOCK : GLOBAL_LOCK;
 	const lock = readLock(path);
-	const idx = lock.artifacts.findIndex((a) => a.name === entry.name);
+	const idx = lock.artifacts.findIndex((lockEntry) => lockEntry.name === entry.name);
 	if (idx >= 0) {
 		lock.artifacts[idx] = entry;
 	} else {

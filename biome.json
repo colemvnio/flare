@@ -7,7 +7,30 @@
 	"linter": {
 		"enabled": true,
 		"rules": {
-			"preset": "recommended"
+			"preset": "recommended",
+			"style": {
+				"useNamingConvention": {
+					"level": "error",
+					"options": {
+						"strictCase": false,
+						"requireAscii": true,
+						"conventions": [
+							{
+								"selector": { "kind": "variable" },
+								"match": ".{2,}"
+							},
+							{
+								"selector": { "kind": "functionParameter" },
+								"match": ".{2,}"
+							},
+							{
+								"selector": { "kind": "objectLiteralProperty" },
+								"match": ".+"
+							}
+						]
+					}
+				}
+			}
 		}
 	},
 	"formatter": {

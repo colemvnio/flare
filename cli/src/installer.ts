@@ -6,6 +6,7 @@ import { readConfig } from './config.js';
 interface GitHubFile {
 	name: string;
 	type: 'file' | 'dir';
+	// biome-ignore lint/style/useNamingConvention: GitHub API field name
 	download_url: string | null;
 }
 

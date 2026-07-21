@@ -9,7 +9,7 @@ export async function list(): Promise<void> {
 		return;
 	}
 
-	const nameWidth = Math.max(...catalog.artifacts.map((a) => a.name.length));
+	const nameWidth = Math.max(...catalog.artifacts.map((art) => art.name.length));
 
 	console.log('');
 	for (const artifact of catalog.artifacts) {
