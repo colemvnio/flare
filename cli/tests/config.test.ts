@@ -1,6 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import type { FlareConfig } from '@flare/types';
 import { readConfig, writeConfig } from '../src/config.js';
+import { CATALOG_DEFAULT_REMOTE } from '../src/constants.js';
 
 vi.mock('node:os', () => ({ homedir: () => '/mock/home' }));
 vi.mock('node:fs', () => ({
@@ -18,7 +19,7 @@ const mockMkdirSync = vi.mocked(mkdirSync);
 const CONFIG_PATH = '/mock/home/.flare/config.json';
 
 const DEFAULT_CONFIG: FlareConfig = {
-	remote: 'https://github.com/colemvnio/flare',
+	remote: CATALOG_DEFAULT_REMOTE,
 	defaultScope: 'project',
 	defaultAgent: null,
 	cache: { ttl: 300 },

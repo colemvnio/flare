@@ -2,12 +2,13 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import type { FlareConfig } from '@flare/types';
+import { CATALOG_DEFAULT_REMOTE } from './constants.js';
 
 const CONFIG_DIR = join(homedir(), '.flare');
 const CONFIG_PATH = join(CONFIG_DIR, 'config.json');
 
 const DEFAULT_CONFIG: FlareConfig = {
-	remote: 'https://github.com/colemvnio/flare',
+	remote: CATALOG_DEFAULT_REMOTE,
 	defaultScope: 'project',
 	defaultAgent: null,
 	cache: { ttl: 300 },

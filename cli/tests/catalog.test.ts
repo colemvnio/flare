@@ -1,6 +1,10 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import type { FlareJson } from '@flare/types';
 import { fetchCatalog } from '../src/catalog.js';
+import {
+	CATALOG_DEFAULT_REMOTE,
+	CATALOG_RAW_BASE,
+} from '../src/constants.js';
 
 vi.mock('node:os', () => ({ homedir: () => '/mock/home' }));
 vi.mock('node:fs', () => ({
@@ -11,7 +15,7 @@ vi.mock('node:fs', () => ({
 }));
 vi.mock('../src/config.js', () => ({
 	readConfig: () => ({
-		remote: 'https://github.com/colemvnio/flare',
+		remote: CATALOG_DEFAULT_REMOTE,
 		defaultScope: 'project',
 		defaultAgent: null,
 		cache: { ttl: 300 },
@@ -23,8 +27,7 @@ const mockReadFileSync = vi.mocked(readFileSync);
 const mockWriteFileSync = vi.mocked(writeFileSync);
 
 const CACHE_PATH = '/mock/home/.flare/catalog-cache.json';
-const RAW_URL =
-	'https://raw.githubusercontent.com/colemvnio/flare/main/flare.json';
+const RAW_URL = `${CATALOG_RAW_BASE}/flare.json`;
 
 const MOCK_CATALOG: FlareJson = {
 	version: '1.0.0',
