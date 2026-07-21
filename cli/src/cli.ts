@@ -3,7 +3,9 @@ import { defineCommand, runMain } from 'citty';
 import { init } from './commands/init.js';
 import { list } from './commands/list.js';
 import { pull } from './commands/pull.js';
+import { remove } from './commands/remove.js';
 import { setup } from './commands/setup.js';
+import { sync } from './commands/sync.js';
 
 process.on('SIGINT', () => {
 	cancel('Cancelled.');
@@ -87,10 +89,29 @@ const main = defineCommand({
 				});
 			},
 		}),
+		remove: defineCommand({
+			meta: { description: 'Uninstall an artifact.' },
+			args: {
+				name: {
+					type: 'positional',
+					required: true,
+					description: 'Artifact name to remove',
+				},
+			},
+			async run({ args }) {
+				await remove(args.name);
+			},
+		}),
 		setup: defineCommand({
 			meta: { description: 'Authenticate and configure Flare.' },
 			async run() {
 				await setup();
+			},
+		}),
+		sync: defineCommand({
+			meta: { description: 'Re-pull all installed artifacts.' },
+			async run() {
+				await sync();
 			},
 		}),
 		config: defineCommand({

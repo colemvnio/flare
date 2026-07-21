@@ -40,11 +40,11 @@ function isFresh(entry: CacheEntry, ttl: number): boolean {
 	return Date.now() - entry.fetchedAt < ttl * 1000;
 }
 
-export async function fetchCatalog(): Promise<FlareJson> {
+export async function fetchCatalog(opts: { force?: boolean } = {}): Promise<FlareJson> {
 	const config = readConfig();
 	const cached = readCache();
 
-	if (cached !== null && isFresh(cached, config.cache.ttl)) {
+	if (!opts.force && cached !== null && isFresh(cached, config.cache.ttl)) {
 		return cached.data;
 	}
 
