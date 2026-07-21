@@ -1,4 +1,3 @@
-import { emitKeypressEvents } from 'node:readline';
 import { cancel } from '@clack/prompts';
 import { defineCommand, runMain } from 'citty';
 import { init } from './commands/init.js';
@@ -11,16 +10,6 @@ process.on('SIGINT', () => {
 	cancel('Cancelled.');
 	process.exit(0);
 });
-
-if (process.stdin.isTTY) {
-	emitKeypressEvents(process.stdin);
-	process.stdin.on('keypress', (_, key) => {
-		if (key?.name === 'escape') {
-			cancel('Cancelled.');
-			process.exit(0);
-		}
-	});
-}
 
 process.on('uncaughtException', (err) => {
 	cancel(err instanceof Error ? err.message : String(err));
