@@ -1,6 +1,11 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import type { AgentType } from '@flare/types';
-import { readGlobalLock, readProjectLock, removeLockEntry, upsertLockEntry } from '../src/lock.js';
+import {
+	readGlobalLock,
+	readProjectLock,
+	removeLockEntry,
+	upsertLockEntry,
+} from '../src/lock.js';
 
 vi.mock('node:os', () => ({ homedir: () => '/mock/home' }));
 vi.mock('node:fs', () => ({
@@ -14,9 +19,33 @@ const mockExistsSync = vi.mocked(existsSync);
 const mockReadFileSync = vi.mocked(readFileSync);
 const mockWriteFileSync = vi.mocked(writeFileSync);
 
-const ENTRY_A = { name: 'skill-a', version: '1.0.0', source: 'https://github.com/org/repo', installedAt: '2026-01-01T00:00:00Z', scope: 'project' as const, agents: ['claude-code'] as AgentType[], method: 'copy' as const };
-const ENTRY_B = { name: 'skill-b', version: '2.0.0', source: 'https://github.com/org/repo', installedAt: '2026-01-01T00:00:00Z', scope: 'project' as const, agents: ['claude-code'] as AgentType[], method: 'copy' as const };
-const ENTRY_C = { name: 'skill-c', version: '3.0.0', source: 'https://github.com/org/repo', installedAt: '2026-01-01T00:00:00Z', scope: 'project' as const, agents: ['claude-code'] as AgentType[], method: 'copy' as const };
+const ENTRY_A = {
+	name: 'skill-a',
+	version: '1.0.0',
+	source: 'https://github.com/org/repo',
+	installedAt: '2026-01-01T00:00:00Z',
+	scope: 'project' as const,
+	agents: ['claude-code'] as AgentType[],
+	method: 'copy' as const,
+};
+const ENTRY_B = {
+	name: 'skill-b',
+	version: '2.0.0',
+	source: 'https://github.com/org/repo',
+	installedAt: '2026-01-01T00:00:00Z',
+	scope: 'project' as const,
+	agents: ['claude-code'] as AgentType[],
+	method: 'copy' as const,
+};
+const ENTRY_C = {
+	name: 'skill-c',
+	version: '3.0.0',
+	source: 'https://github.com/org/repo',
+	installedAt: '2026-01-01T00:00:00Z',
+	scope: 'project' as const,
+	agents: ['claude-code'] as AgentType[],
+	method: 'copy' as const,
+};
 
 describe('readProjectLock', () => {
 	beforeEach(() => {
@@ -96,7 +125,9 @@ describe('upsertLockEntry', () => {
 
 		beforeEach(() => {
 			mockExistsSync.mockReturnValue(true);
-			mockReadFileSync.mockReturnValue(JSON.stringify({ artifacts: [ENTRY_A] }));
+			mockReadFileSync.mockReturnValue(
+				JSON.stringify({ artifacts: [ENTRY_A] }),
+			);
 		});
 
 		describe('When upsertLockEntry is called with the same name', () => {
@@ -120,7 +151,9 @@ describe('removeLockEntry', () => {
 	describe('Given a lock with three entries', () => {
 		beforeEach(() => {
 			mockExistsSync.mockReturnValue(true);
-			mockReadFileSync.mockReturnValue(JSON.stringify({ artifacts: [ENTRY_A, ENTRY_B, ENTRY_C] }));
+			mockReadFileSync.mockReturnValue(
+				JSON.stringify({ artifacts: [ENTRY_A, ENTRY_B, ENTRY_C] }),
+			);
 		});
 
 		describe('When removeLockEntry is called for entry B', () => {
@@ -138,7 +171,9 @@ describe('removeLockEntry', () => {
 	describe('Given a lock with three entries and no matching name', () => {
 		beforeEach(() => {
 			mockExistsSync.mockReturnValue(true);
-			mockReadFileSync.mockReturnValue(JSON.stringify({ artifacts: [ENTRY_A, ENTRY_B, ENTRY_C] }));
+			mockReadFileSync.mockReturnValue(
+				JSON.stringify({ artifacts: [ENTRY_A, ENTRY_B, ENTRY_C] }),
+			);
 		});
 
 		describe('When removeLockEntry is called with a non-existent name', () => {
@@ -169,7 +204,9 @@ describe('removeLockEntry', () => {
 	describe('Given a global-scoped lock with one entry', () => {
 		beforeEach(() => {
 			mockExistsSync.mockReturnValue(true);
-			mockReadFileSync.mockReturnValue(JSON.stringify({ artifacts: [ENTRY_A] }));
+			mockReadFileSync.mockReturnValue(
+				JSON.stringify({ artifacts: [ENTRY_A] }),
+			);
 		});
 
 		describe('When removeLockEntry is called with global scope', () => {

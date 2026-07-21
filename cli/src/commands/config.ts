@@ -15,14 +15,23 @@ function isSupportedKey(key: string): key is SupportedKey {
 	return (SUPPORTED_KEYS as readonly string[]).includes(key);
 }
 
-function resolveValue(cfg: ReturnType<typeof readConfig>, key: SupportedKey): string {
+function resolveValue(
+	cfg: ReturnType<typeof readConfig>,
+	key: SupportedKey,
+): string {
 	switch (key) {
-		case 'remote': return cfg.remote;
-		case 'defaultScope': return cfg.defaultScope;
-		case 'defaultAgent': return cfg.defaultAgent ?? 'null';
-		case 'githubToken': return cfg.githubToken ? '****' : 'null';
-		case 'workspace': return cfg.workspace ?? 'null';
-		case 'cache.ttl': return String(cfg.cache.ttl);
+		case 'remote':
+			return cfg.remote;
+		case 'defaultScope':
+			return cfg.defaultScope;
+		case 'defaultAgent':
+			return cfg.defaultAgent ?? 'null';
+		case 'githubToken':
+			return cfg.githubToken ? '****' : 'null';
+		case 'workspace':
+			return cfg.workspace ?? 'null';
+		case 'cache.ttl':
+			return String(cfg.cache.ttl);
 	}
 }
 

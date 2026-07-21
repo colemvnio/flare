@@ -1,5 +1,13 @@
 import { join } from 'node:path';
-import { cancel, confirm, intro, isCancel, note, outro, spinner } from '@clack/prompts';
+import {
+	cancel,
+	confirm,
+	intro,
+	isCancel,
+	note,
+	outro,
+	spinner,
+} from '@clack/prompts';
 import { AGENTS } from '../agents.js';
 import { fetchCatalog } from '../catalog.js';
 import { installArtifact } from '../installer.js';
@@ -12,12 +20,14 @@ export async function sync(): Promise<void> {
 	const globalLock = readGlobalLock();
 
 	const seen = new Set<string>();
-	const entries = [...projectLock.artifacts, ...globalLock.artifacts].filter((entry) => {
-		const key = `${entry.name}:${entry.scope}`;
-		if (seen.has(key)) return false;
-		seen.add(key);
-		return true;
-	});
+	const entries = [...projectLock.artifacts, ...globalLock.artifacts].filter(
+		(entry) => {
+			const key = `${entry.name}:${entry.scope}`;
+			if (seen.has(key)) return false;
+			seen.add(key);
+			return true;
+		},
+	);
 
 	if (entries.length === 0) {
 		cancel('Nothing installed. Run `flare pull <name>` first.');
@@ -43,15 +53,21 @@ export async function sync(): Promise<void> {
 		}
 
 		const spin = spinner();
+		let agentInstalled = false;
 		try {
 			for (const slug of entry.agents) {
 				const ag = AGENTS.find((cfg) => cfg.name === slug);
 				if (!ag) continue;
-				const resolvedDir = entry.scope === 'project' ? ag.directories.skill : ag.globalDirectories.skill;
+				const resolvedDir =
+					entry.scope === 'project'
+						? ag.directories.skill
+						: ag.globalDirectories.skill;
+				if (!resolvedDir) continue;
 				const fullPath = join(resolvedDir, entry.name);
 				spin.start(`Syncing ${entry.name} into ${ag.displayName}…`);
 				await installArtifact(artifact, fullPath);
 				spin.stop(`${entry.name} → ${ag.displayName}`);
+				agentInstalled = true;
 			}
 		} catch (err) {
 			spin.stop('');
@@ -59,9 +75,12 @@ export async function sync(): Promise<void> {
 			process.exit(1);
 		}
 
-		upsertLockEntry(entry.scope, { ...entry, installedAt: new Date().toISOString() });
-		synced++;
+		upsertLockEntry(entry.scope, {
+			...entry,
+			installedAt: new Date().toISOString(),
+		});
+		if (agentInstalled) synced++;
 	}
 
-	outro(`${synced} artifact(s) synced.`);
+	outro(synced === 0 ? 'Nothing to sync.' : `${synced} artifact(s) synced.`);
 }

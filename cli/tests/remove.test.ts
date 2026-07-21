@@ -1,8 +1,12 @@
 import { rmSync } from 'node:fs';
-import type { AgentType } from '@flare/types';
 import { cancel, outro } from '@clack/prompts';
-import { readGlobalLock, readProjectLock, removeLockEntry } from '../src/lock.js';
+import type { AgentType } from '@flare/types';
 import { remove } from '../src/commands/remove.js';
+import {
+	readGlobalLock,
+	readProjectLock,
+	removeLockEntry,
+} from '../src/lock.js';
 
 vi.mock('node:os', () => ({ homedir: () => '/mock/home' }));
 vi.mock('node:fs', () => ({
@@ -15,8 +19,18 @@ vi.mock('../src/lock.js', () => ({
 }));
 vi.mock('../src/agents.js', () => ({
 	AGENTS: [
-		{ name: 'claude-code', displayName: 'Claude Code', directories: { skill: '.claude/skills' }, globalDirectories: { skill: '/mock/home/.claude/skills' } },
-		{ name: 'codex', displayName: 'Codex', directories: { skill: '.codex/skills' }, globalDirectories: { skill: '/mock/home/.codex/skills' } },
+		{
+			name: 'claude-code',
+			displayName: 'Claude Code',
+			directories: { skill: '.claude/skills' },
+			globalDirectories: { skill: '/mock/home/.claude/skills' },
+		},
+		{
+			name: 'codex',
+			displayName: 'Codex',
+			directories: { skill: '.agents/skills' },
+			globalDirectories: { skill: '/mock/home/.agents/skills' },
+		},
 	],
 }));
 vi.mock('@clack/prompts', () => ({
@@ -63,7 +77,17 @@ describe('remove', () => {
 	describe('Given project-scoped entry with 2 agents (claude-code, codex)', () => {
 		beforeEach(() => {
 			mockReadProjectLock.mockReturnValue({
-				artifacts: [{ name: 'skill-a', scope: 'project' as const, agents: ['claude-code', 'codex'] as AgentType[], version: '1.0.0' as const, source: 'https://example.com', installedAt: '2026-01-01T00:00:00Z', method: 'copy' as const }],
+				artifacts: [
+					{
+						name: 'skill-a',
+						scope: 'project' as const,
+						agents: ['claude-code', 'codex'] as AgentType[],
+						version: '1.0.0' as const,
+						source: 'https://example.com',
+						installedAt: '2026-01-01T00:00:00Z',
+						method: 'copy' as const,
+					},
+				],
 			});
 			mockReadGlobalLock.mockReturnValue({ artifacts: [] });
 		});
@@ -72,8 +96,14 @@ describe('remove', () => {
 			it('Then rmSync is called twice (once per agent dir)', async () => {
 				await remove('skill-a');
 				expect(mockRmSync).toHaveBeenCalledTimes(2);
-				expect(mockRmSync).toHaveBeenCalledWith('.claude/skills/skill-a', { recursive: true, force: true });
-				expect(mockRmSync).toHaveBeenCalledWith('.codex/skills/skill-a', { recursive: true, force: true });
+				expect(mockRmSync).toHaveBeenCalledWith('.claude/skills/skill-a', {
+					recursive: true,
+					force: true,
+				});
+				expect(mockRmSync).toHaveBeenCalledWith('.agents/skills/skill-a', {
+					recursive: true,
+					force: true,
+				});
 			});
 
 			it('Then removeLockEntry called with project scope', async () => {
@@ -92,14 +122,27 @@ describe('remove', () => {
 		beforeEach(() => {
 			mockReadProjectLock.mockReturnValue({ artifacts: [] });
 			mockReadGlobalLock.mockReturnValue({
-				artifacts: [{ name: 'skill-a', scope: 'global' as const, agents: ['claude-code'] as AgentType[], version: '1.0.0' as const, source: 'https://example.com', installedAt: '2026-01-01T00:00:00Z', method: 'copy' as const }],
+				artifacts: [
+					{
+						name: 'skill-a',
+						scope: 'global' as const,
+						agents: ['claude-code'] as AgentType[],
+						version: '1.0.0' as const,
+						source: 'https://example.com',
+						installedAt: '2026-01-01T00:00:00Z',
+						method: 'copy' as const,
+					},
+				],
 			});
 		});
 
 		describe('When remove runs', () => {
 			it('Then rmSync is called with global dir path', async () => {
 				await remove('skill-a');
-				expect(mockRmSync).toHaveBeenCalledWith('/mock/home/.claude/skills/skill-a', { recursive: true, force: true });
+				expect(mockRmSync).toHaveBeenCalledWith(
+					'/mock/home/.claude/skills/skill-a',
+					{ recursive: true, force: true },
+				);
 			});
 
 			it('Then removeLockEntry called with global scope', async () => {
@@ -112,10 +155,30 @@ describe('remove', () => {
 	describe('Given name in both project and global lock', () => {
 		beforeEach(() => {
 			mockReadProjectLock.mockReturnValue({
-				artifacts: [{ name: 'skill-a', scope: 'project' as const, agents: ['claude-code'] as AgentType[], version: '1.0.0' as const, source: 'https://example.com', installedAt: '2026-01-01T00:00:00Z', method: 'copy' as const }],
+				artifacts: [
+					{
+						name: 'skill-a',
+						scope: 'project' as const,
+						agents: ['claude-code'] as AgentType[],
+						version: '1.0.0' as const,
+						source: 'https://example.com',
+						installedAt: '2026-01-01T00:00:00Z',
+						method: 'copy' as const,
+					},
+				],
 			});
 			mockReadGlobalLock.mockReturnValue({
-				artifacts: [{ name: 'skill-a', scope: 'global' as const, agents: ['claude-code'] as AgentType[], version: '1.0.0' as const, source: 'https://example.com', installedAt: '2026-01-01T00:00:00Z', method: 'copy' as const }],
+				artifacts: [
+					{
+						name: 'skill-a',
+						scope: 'global' as const,
+						agents: ['claude-code'] as AgentType[],
+						version: '1.0.0' as const,
+						source: 'https://example.com',
+						installedAt: '2026-01-01T00:00:00Z',
+						method: 'copy' as const,
+					},
+				],
 			});
 		});
 

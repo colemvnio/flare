@@ -1,10 +1,7 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import type { FlareJson } from '@flare/types';
 import { fetchCatalog } from '../src/catalog.js';
-import {
-	CATALOG_DEFAULT_REMOTE,
-	CATALOG_RAW_BASE,
-} from '../src/constants.js';
+import { CATALOG_DEFAULT_REMOTE, CATALOG_RAW_BASE } from '../src/constants.js';
 
 vi.mock('node:os', () => ({ homedir: () => '/mock/home' }));
 vi.mock('node:fs', () => ({

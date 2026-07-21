@@ -1,11 +1,11 @@
-import type { Artifact } from '@flare/types';
 import { cancel, multiselect, select } from '@clack/prompts';
+import type { Artifact } from '@flare/types';
+import { detectAgents } from '../src/agents.js';
 import { fetchCatalog } from '../src/catalog.js';
+import { pull } from '../src/commands/pull.js';
+import { readConfig } from '../src/config.js';
 import { installArtifact } from '../src/installer.js';
 import { upsertLockEntry } from '../src/lock.js';
-import { detectAgents } from '../src/agents.js';
-import { readConfig } from '../src/config.js';
-import { pull } from '../src/commands/pull.js';
 
 vi.mock('../src/catalog.js', () => ({ fetchCatalog: vi.fn() }));
 vi.mock('../src/installer.js', () => ({ installArtifact: vi.fn() }));
@@ -41,7 +41,7 @@ vi.mock('node:os', () => ({ homedir: () => '/mock/home' }));
 
 const mockFetchCatalog = vi.mocked(fetchCatalog);
 const mockInstallArtifact = vi.mocked(installArtifact);
-const mockUpsertLockEntry = vi.mocked(upsertLockEntry);
+const _mockUpsertLockEntry = vi.mocked(upsertLockEntry);
 const mockDetectAgents = vi.mocked(detectAgents);
 const mockReadConfig = vi.mocked(readConfig);
 const mockCancel = vi.mocked(cancel);
@@ -57,7 +57,11 @@ const MOCK_ARTIFACT: Artifact = {
 };
 
 function makeCatalog(artifacts: Artifact[]) {
-	return { version: '1.0.0' as const, generated: '2026-07-21T00:00:00Z', artifacts };
+	return {
+		version: '1.0.0' as const,
+		generated: '2026-07-21T00:00:00Z',
+		artifacts,
+	};
 }
 
 describe('pull', () => {
@@ -70,7 +74,10 @@ describe('pull', () => {
 		}) as () => never);
 		mockFetchCatalog.mockResolvedValue(makeCatalog([MOCK_ARTIFACT]));
 		mockInstallArtifact.mockResolvedValue(undefined);
-		mockReadConfig.mockReturnValue({ remote: 'https://raw.githubusercontent.com/example/flare/main', defaultScope: 'project' } as ReturnType<typeof readConfig>);
+		mockReadConfig.mockReturnValue({
+			remote: 'https://raw.githubusercontent.com/example/flare/main',
+			defaultScope: 'project',
+		} as ReturnType<typeof readConfig>);
 	});
 
 	afterEach(() => {
@@ -131,12 +138,16 @@ describe('pull', () => {
 	describe('Given opts.agent = "unknown-agent"', () => {
 		describe('When pull runs', () => {
 			it('Then cancel is called with "Unknown agent"', async () => {
-				await expect(pull('skill-a', { agent: 'unknown-agent' })).rejects.toThrow('exit');
+				await expect(
+					pull('skill-a', { agent: 'unknown-agent' }),
+				).rejects.toThrow('exit');
 				expect(mockCancel).toHaveBeenCalledWith('Unknown agent: unknown-agent');
 			});
 
 			it('Then process.exit(1) is called', async () => {
-				await expect(pull('skill-a', { agent: 'unknown-agent' })).rejects.toThrow('exit');
+				await expect(
+					pull('skill-a', { agent: 'unknown-agent' }),
+				).rejects.toThrow('exit');
 				expect(exitSpy).toHaveBeenCalledWith(1);
 			});
 		});
@@ -181,7 +192,9 @@ describe('pull', () => {
 		describe('When pull runs', () => {
 			it('Then cancel is called and exits 1', async () => {
 				await expect(pull('skill-a', { yes: true })).rejects.toThrow('exit');
-				expect(mockCancel).toHaveBeenCalledWith(expect.stringContaining('No supported agents detected'));
+				expect(mockCancel).toHaveBeenCalledWith(
+					expect.stringContaining('No supported agents detected'),
+				);
 				expect(exitSpy).toHaveBeenCalledWith(1);
 			});
 
@@ -195,7 +208,11 @@ describe('pull', () => {
 	describe('Given --agent --global --yes combined', () => {
 		describe('When pull runs', () => {
 			it('Then installs non-interactively to the global path', async () => {
-				await pull('skill-a', { agent: 'claude-code', global: true, yes: true });
+				await pull('skill-a', {
+					agent: 'claude-code',
+					global: true,
+					yes: true,
+				});
 				expect(mockMultiselect).not.toHaveBeenCalled();
 				expect(mockSelect).not.toHaveBeenCalled();
 				expect(mockInstallArtifact).toHaveBeenCalledWith(

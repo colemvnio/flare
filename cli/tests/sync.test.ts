@@ -1,9 +1,13 @@
+import { cancel, confirm, isCancel, note, outro } from '@clack/prompts';
 import type { Artifact } from '@flare/types';
-import { cancel, confirm, intro, isCancel, note, outro, spinner } from '@clack/prompts';
 import { fetchCatalog } from '../src/catalog.js';
-import { installArtifact } from '../src/installer.js';
-import { readGlobalLock, readProjectLock, upsertLockEntry } from '../src/lock.js';
 import { sync } from '../src/commands/sync.js';
+import { installArtifact } from '../src/installer.js';
+import {
+	readGlobalLock,
+	readProjectLock,
+	upsertLockEntry,
+} from '../src/lock.js';
 
 vi.mock('../src/lock.js', () => ({
 	readProjectLock: vi.fn(),
@@ -62,7 +66,11 @@ const MOCK_ENTRY = {
 };
 
 function makeCatalog(artifacts: Artifact[]) {
-	return { version: '1.0.0' as const, generated: '2026-07-21T00:00:00Z', artifacts };
+	return {
+		version: '1.0.0' as const,
+		generated: '2026-07-21T00:00:00Z',
+		artifacts,
+	};
 }
 
 describe('sync', () => {
@@ -89,7 +97,9 @@ describe('sync', () => {
 		describe('When sync runs', () => {
 			it('Then cancel is called with "Nothing installed" and exits 0', async () => {
 				await expect(sync()).rejects.toThrow('exit');
-				expect(mockCancel).toHaveBeenCalledWith(expect.stringContaining('Nothing installed'));
+				expect(mockCancel).toHaveBeenCalledWith(
+					expect.stringContaining('Nothing installed'),
+				);
 				expect(exitSpy).toHaveBeenCalledWith(0);
 			});
 		});
@@ -144,6 +154,21 @@ describe('sync', () => {
 			it('Then installArtifact is not called', async () => {
 				await sync();
 				expect(mockInstallArtifact).not.toHaveBeenCalled();
+			});
+		});
+	});
+
+	describe('Given user hits Ctrl-C on confirm (isCancel)', () => {
+		beforeEach(() => {
+			mockReadProjectLock.mockReturnValue({ artifacts: [MOCK_ENTRY] });
+			mockIsCancel.mockReturnValue(true);
+		});
+
+		describe('When sync runs', () => {
+			it('Then cancel is called with "Sync cancelled" and exits 0', async () => {
+				await expect(sync()).rejects.toThrow('exit');
+				expect(mockCancel).toHaveBeenCalledWith('Sync cancelled.');
+				expect(exitSpy).toHaveBeenCalledWith(0);
 			});
 		});
 	});

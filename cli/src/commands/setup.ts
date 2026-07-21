@@ -49,7 +49,11 @@ async function pickOwner(
 	const catalogType = await select({
 		message: 'Who are you setting up for?',
 		options: [
-			{ value: 'individual', label: 'Just me', hint: 'personal skills catalog' },
+			{
+				value: 'individual',
+				label: 'Just me',
+				hint: 'personal skills catalog',
+			},
 			{ value: 'team', label: 'A team or company', hint: 'shared org catalog' },
 		],
 	});
@@ -77,7 +81,9 @@ async function pickOwner(
 	}
 
 	const orgs = orgResult.ok ? orgResult.orgs : [];
-	orgsSpin.stop(orgs.length > 0 ? `Found ${orgs.length} org(s).` : 'No orgs found.');
+	orgsSpin.stop(
+		orgs.length > 0 ? `Found ${orgs.length} org(s).` : 'No orgs found.',
+	);
 
 	if (orgs.length > 0) {
 		const picked = await select({
@@ -250,9 +256,10 @@ export async function setup(): Promise<void> {
 			...existingConfig,
 			githubToken: token,
 			// Only update remote if it was the default or unset
-			remote: existingConfig.remote === CATALOG_DEFAULT_REMOTE
-				? remote
-				: existingConfig.remote,
+			remote:
+				existingConfig.remote === CATALOG_DEFAULT_REMOTE
+					? remote
+					: existingConfig.remote,
 		});
 	} catch {
 		cancel(

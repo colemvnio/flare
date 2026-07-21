@@ -1,7 +1,7 @@
 import type { Artifact } from '@flare/types';
 import { fetchCatalog } from '../src/catalog.js';
-import { readGlobalLock, readProjectLock } from '../src/lock.js';
 import { list } from '../src/commands/list.js';
+import { readGlobalLock, readProjectLock } from '../src/lock.js';
 
 vi.mock('../src/catalog.js', () => ({ fetchCatalog: vi.fn() }));
 vi.mock('../src/lock.js', () => ({
@@ -36,7 +36,11 @@ const SKILL_B: Artifact = {
 };
 
 function makeFlareJson(artifacts: Artifact[]) {
-	return { version: '1.0.0' as const, generated: '2026-07-21T00:00:00Z', artifacts };
+	return {
+		version: '1.0.0' as const,
+		generated: '2026-07-21T00:00:00Z',
+		artifacts,
+	};
 }
 
 function emptyLock() {

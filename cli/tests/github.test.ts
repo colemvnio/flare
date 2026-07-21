@@ -236,7 +236,9 @@ describe('forkRepo', () => {
 		});
 
 		it('Then throws with the status in the message', async () => {
-			await expect(forkRepo(TOKEN, 'upstream-owner', 'flare')).rejects.toThrow('403');
+			await expect(forkRepo(TOKEN, 'upstream-owner', 'flare')).rejects.toThrow(
+				'403',
+			);
 		});
 	});
 });
@@ -258,13 +260,19 @@ describe('waitForRepo', () => {
 
 		it('Then resolves on the first poll', async () => {
 			await expect(
-				waitForRepo(TOKEN, 'testuser', 'flare', { timeoutMs: 5_000, pollMs: 0 }),
+				waitForRepo(TOKEN, 'testuser', 'flare', {
+					timeoutMs: 5_000,
+					pollMs: 0,
+				}),
 			).resolves.toBeUndefined();
 			expect(mockFetch).toHaveBeenCalledTimes(1);
 		});
 
 		it('Then calls the repos endpoint with auth', async () => {
-			await waitForRepo(TOKEN, 'testuser', 'flare', { timeoutMs: 5_000, pollMs: 0 });
+			await waitForRepo(TOKEN, 'testuser', 'flare', {
+				timeoutMs: 5_000,
+				pollMs: 0,
+			});
 			expect(mockFetch).toHaveBeenCalledWith(
 				'https://api.github.com/repos/testuser/flare',
 				expect.objectContaining({
@@ -285,7 +293,10 @@ describe('waitForRepo', () => {
 
 		it('Then resolves after the second poll', async () => {
 			await expect(
-				waitForRepo(TOKEN, 'testuser', 'flare', { timeoutMs: 5_000, pollMs: 0 }),
+				waitForRepo(TOKEN, 'testuser', 'flare', {
+					timeoutMs: 5_000,
+					pollMs: 0,
+				}),
 			).resolves.toBeUndefined();
 			expect(mockFetch).toHaveBeenCalledTimes(2);
 		});

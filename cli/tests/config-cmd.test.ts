@@ -1,6 +1,6 @@
 import type { FlareConfig } from '@flare/types';
-import { readConfig, writeConfig } from '../src/config.js';
 import { configGet, configList, configSet } from '../src/commands/config.js';
+import { readConfig, writeConfig } from '../src/config.js';
 
 vi.mock('node:os', () => ({ homedir: () => '/mock/home' }));
 vi.mock('../src/config.js', () => ({
@@ -82,9 +82,9 @@ describe('configGet', () => {
 		vi.clearAllMocks();
 		logSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
 		errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
-		exitSpy = vi.spyOn(process, 'exit').mockImplementation(
-			(() => { throw new Error('exit'); }) as () => never,
-		);
+		exitSpy = vi.spyOn(process, 'exit').mockImplementation((() => {
+			throw new Error('exit');
+		}) as () => never);
 		mockReadConfig.mockReturnValue({
 			...baseConfig,
 			githubToken: 'ghp_secret123',
@@ -159,9 +159,9 @@ describe('configSet', () => {
 		vi.clearAllMocks();
 		logSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
 		errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
-		exitSpy = vi.spyOn(process, 'exit').mockImplementation(
-			(() => { throw new Error('exit'); }) as () => never,
-		);
+		exitSpy = vi.spyOn(process, 'exit').mockImplementation((() => {
+			throw new Error('exit');
+		}) as () => never);
 		mockReadConfig.mockReturnValue({ ...baseConfig });
 	});
 

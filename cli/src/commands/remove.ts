@@ -21,7 +21,10 @@ export async function remove(name: string): Promise<void> {
 		for (const agentSlug of entry.agents) {
 			const ag = AGENTS.find((ag) => ag.name === agentSlug);
 			if (!ag) continue;
-			const targetDir = entry.scope === 'project' ? ag.directories.skill : ag.globalDirectories.skill;
+			const targetDir =
+				entry.scope === 'project'
+					? ag.directories.skill
+					: ag.globalDirectories.skill;
 			if (!targetDir) continue;
 			rmSync(join(targetDir, name), { recursive: true, force: true });
 		}

@@ -57,9 +57,21 @@ const main = defineCommand({
 		list: defineCommand({
 			meta: { description: 'List available artifacts from the catalog.' },
 			args: {
-				type: { type: 'string', alias: 't', description: 'Filter by artifact type' },
-				workspace: { type: 'string', alias: 'w', description: 'Filter by workspace' },
-				installed: { type: 'boolean', alias: 'i', description: 'Show only installed artifacts' },
+				type: {
+					type: 'string',
+					alias: 't',
+					description: 'Filter by artifact type',
+				},
+				workspace: {
+					type: 'string',
+					alias: 'w',
+					description: 'Filter by workspace',
+				},
+				installed: {
+					type: 'boolean',
+					alias: 'i',
+					description: 'Show only installed artifacts',
+				},
 			},
 			async run({ args }) {
 				await list({
@@ -77,9 +89,17 @@ const main = defineCommand({
 					required: true,
 					description: 'Name of the skill to install',
 				},
-				global: { type: 'boolean', alias: 'g', description: 'Install globally' },
+				global: {
+					type: 'boolean',
+					alias: 'g',
+					description: 'Install globally',
+				},
 				agent: { type: 'string', alias: 'a', description: 'Target agent name' },
-				yes: { type: 'boolean', alias: 'y', description: 'Skip confirmation prompts' },
+				yes: {
+					type: 'boolean',
+					alias: 'y',
+					description: 'Skip confirmation prompts',
+				},
 			},
 			async run({ args }) {
 				await pull(args.name, {
@@ -120,7 +140,11 @@ const main = defineCommand({
 				get: defineCommand({
 					meta: { description: 'Get a config value.' },
 					args: {
-						key: { type: 'positional', required: true, description: 'Config key' },
+						key: {
+							type: 'positional',
+							required: true,
+							description: 'Config key',
+						},
 					},
 					async run({ args }) {
 						const { configGet } = await import('./commands/config.js');
@@ -130,8 +154,16 @@ const main = defineCommand({
 				set: defineCommand({
 					meta: { description: 'Set a config value.' },
 					args: {
-						key: { type: 'positional', required: true, description: 'Config key' },
-						value: { type: 'positional', required: true, description: 'Value to set' },
+						key: {
+							type: 'positional',
+							required: true,
+							description: 'Config key',
+						},
+						value: {
+							type: 'positional',
+							required: true,
+							description: 'Value to set',
+						},
 					},
 					async run({ args }) {
 						const { configSet } = await import('./commands/config.js');

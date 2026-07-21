@@ -206,7 +206,7 @@ export async function init(
 	note(files, 'Created — click a file to open it');
 
 	note(
-		'Add this folder to your catalog repo\'s skills/ directory, then open a PR.',
+		"Add this folder to your catalog repo's skills/ directory, then open a PR.",
 		'Next step',
 	);
 	outro('Skill scaffolded.');
