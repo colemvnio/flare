@@ -3,7 +3,6 @@ import { defineCommand, runMain } from 'citty';
 import { init } from './commands/init.js';
 import { list } from './commands/list.js';
 import { pull } from './commands/pull.js';
-import { pushSkill } from './commands/push.js';
 import { setup } from './commands/setup.js';
 
 process.on('SIGINT', () => {
@@ -70,19 +69,6 @@ const main = defineCommand({
 			},
 			async run({ args }) {
 				await pull(args.name);
-			},
-		}),
-		push: defineCommand({
-			meta: { description: 'Add a skill to the catalog.' },
-			args: {
-				path: {
-					type: 'positional',
-					required: true,
-					description: 'Path to the skill directory',
-				},
-			},
-			async run({ args }) {
-				await pushSkill(args.path);
 			},
 		}),
 		setup: defineCommand({

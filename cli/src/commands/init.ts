@@ -12,7 +12,6 @@ import {
 	spinner,
 	text,
 } from '@clack/prompts';
-import { pushSkill } from './push.js';
 
 const PRESET_CHAPTERS = [
 	{ value: 'overview', label: 'Overview', hint: 'high-level summary' },
@@ -206,28 +205,9 @@ export async function init(
 	].join('\n');
 	note(files, 'Created — click a file to open it');
 
-	// Catalog step
-	const addNow = await confirm({ message: 'Add to catalog (flare.json)?' });
-	if (isCancel(addNow)) {
-		cancel('Cancelled.');
-		process.exit(0);
-	}
-
-	if (addNow) {
-		const catalogSpin = spinner();
-		catalogSpin.start('Adding to catalog…');
-		try {
-			await pushSkill(name);
-			catalogSpin.stop('Added.');
-			outro(
-				`${name} is in the catalog. Run \`git push\` when ready to publish.`,
-			);
-		} catch (err) {
-			catalogSpin.stop('Failed.');
-			cancel(err instanceof Error ? err.message : String(err));
-			process.exit(1);
-		}
-	} else {
-		outro(`Run \`flare push ./${name}\` when ready.`);
-	}
+	note(
+		'Add this folder to your catalog repo\'s skills/ directory, then open a PR.',
+		'Next step',
+	);
+	outro('Skill scaffolded.');
 }
