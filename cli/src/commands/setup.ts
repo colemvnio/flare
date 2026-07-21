@@ -1,6 +1,7 @@
 import { execSync } from 'node:child_process';
 import {
 	cancel,
+	confirm,
 	intro,
 	isCancel,
 	note,
@@ -12,6 +13,14 @@ import {
 import figlet from 'figlet';
 import gradient from 'gradient-string';
 import { readConfig, writeConfig } from '../config.js';
+import {
+	forkRepo,
+	getAuthenticatedUser,
+	waitForRepo,
+} from '../github.js';
+
+const CATALOG_OWNER = 'colemvnio';
+const CATALOG_REPO = 'flare';
 
 function renderBanner(): void {
 	const art = figlet.textSync('FLARE', { font: 'Slant', width: 80 });
@@ -24,19 +33,6 @@ function renderBanner(): void {
 function getGhToken(): string | null {
 	try {
 		return execSync('gh auth token', { encoding: 'utf-8' }).trim();
-	} catch {
-		return null;
-	}
-}
-
-async function resolveGitHubUser(token: string): Promise<string | null> {
-	try {
-		const res = await fetch('https://api.github.com/user', {
-			headers: { Authorization: `Bearer ${token}` },
-		});
-		if (!res.ok) return null;
-		const data = (await res.json()) as { login: string };
-		return data.login;
 	} catch {
 		return null;
 	}
@@ -118,7 +114,7 @@ export async function setup(): Promise<void> {
 
 	const verifySpin = spinner();
 	verifySpin.start('Verifying token…');
-	const username = await resolveGitHubUser(token);
+	const username = await getAuthenticatedUser(token);
 
 	if (!username) {
 		verifySpin.stop('Token verification failed.');
@@ -128,9 +124,41 @@ export async function setup(): Promise<void> {
 
 	verifySpin.stop('Token verified.');
 
+	// Catalog setup
+	const wantCatalog = await confirm({
+		message: 'Set up your skills catalog on GitHub?',
+	});
+
+	if (isCancel(wantCatalog)) {
+		cancel('Setup cancelled.');
+		process.exit(0);
+	}
+
+	let remote: string | undefined;
+
+	if (wantCatalog) {
+		const catalogSpin = spinner();
+		catalogSpin.start(`Forking ${CATALOG_OWNER}/${CATALOG_REPO}…`);
+		try {
+			const forkUrl = await forkRepo(token, CATALOG_OWNER, CATALOG_REPO);
+			catalogSpin.message('Waiting for your catalog to be ready…');
+			await waitForRepo(token, username, CATALOG_REPO);
+			catalogSpin.stop('Catalog ready.');
+			remote = forkUrl;
+		} catch (err) {
+			catalogSpin.stop('Failed.');
+			cancel(err instanceof Error ? err.message : String(err));
+			process.exit(1);
+		}
+	}
+
 	const config = readConfig();
 	try {
-		writeConfig({ ...config, githubToken: token });
+		writeConfig({
+			...config,
+			githubToken: token,
+			...(remote ? { remote } : {}),
+		});
 	} catch {
 		cancel(
 			'Failed to write config to ~/.flare/config.json. Check directory permissions.',
@@ -138,6 +166,10 @@ export async function setup(): Promise<void> {
 		process.exit(1);
 	}
 
-	note(`Logged in as @${username} on github.com`, 'Connected');
+	const catalogNote = remote
+		? `github.com/${username}/${CATALOG_REPO}`
+		: config.remote;
+
+	note(`Logged in as @${username} on github.com\nCatalog: ${catalogNote}`, 'Connected');
 	outro("You're all set! Run `flare list` to see available skills.");
 }
