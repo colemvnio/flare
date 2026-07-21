@@ -42,3 +42,11 @@ export function upsertLockEntry(
 	}
 	writeLock(path, lock);
 }
+
+export function removeLockEntry(scope: 'project' | 'global', name: string): void {
+	if (!name) return;
+	const path = scope === 'project' ? PROJECT_LOCK : GLOBAL_LOCK;
+	if (!existsSync(path)) return;
+	const lock = readLock(path);
+	writeLock(path, { artifacts: lock.artifacts.filter((entry) => entry.name !== name) });
+}

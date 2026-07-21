@@ -75,9 +75,16 @@ const main = defineCommand({
 					required: true,
 					description: 'Name of the skill to install',
 				},
+				global: { type: 'boolean', alias: 'g', description: 'Install globally' },
+				agent: { type: 'string', alias: 'a', description: 'Target agent name' },
+				yes: { type: 'boolean', alias: 'y', description: 'Skip confirmation prompts' },
 			},
 			async run({ args }) {
-				await pull(args.name);
+				await pull(args.name, {
+					global: args.global || false,
+					agent: args.agent || undefined,
+					yes: args.yes || false,
+				});
 			},
 		}),
 		setup: defineCommand({

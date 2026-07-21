@@ -17,7 +17,13 @@ import { installArtifact } from '../installer.js';
 import { upsertLockEntry } from '../lock.js';
 import { list } from './list.js';
 
-export async function pull(name: string): Promise<void> {
+export interface PullOpts {
+	global?: boolean;
+	agent?: string;
+	yes?: boolean;
+}
+
+export async function pull(name: string, opts: PullOpts = {}): Promise<void> {
 	intro(`Pulling ${name}…`);
 
 	const fetchSpin = spinner();
@@ -33,62 +39,89 @@ export async function pull(name: string): Promise<void> {
 
 	fetchSpin.stop(`Found ${name} v${artifact.version}.`);
 
-	const detected = detectAgents();
-	if (detected.length === 0) {
-		const names = AGENTS.map((agent) => agent.displayName).join(', ');
-		cancel(`No supported agents detected. Install one of: ${names}.`);
-		process.exit(1);
+	let selectedAgents: typeof AGENTS;
+
+	if (opts.agent !== undefined) {
+		const matched = AGENTS.find((ag) => ag.name === opts.agent);
+		if (!matched) {
+			cancel(`Unknown agent: ${opts.agent}`);
+			process.exit(1);
+		}
+		selectedAgents = [matched];
+	} else if (opts.yes) {
+		selectedAgents = detectAgents();
+		if (selectedAgents.length === 0) {
+			const names = AGENTS.map((ag) => ag.displayName).join(', ');
+			cancel(`No supported agents detected. Install one of: ${names}.`);
+			process.exit(1);
+		}
+	} else {
+		const detected = detectAgents();
+		if (detected.length === 0) {
+			const names = AGENTS.map((ag) => ag.displayName).join(', ');
+			cancel(`No supported agents detected. Install one of: ${names}.`);
+			process.exit(1);
+		}
+
+		const selectedSlugs = await multiselect({
+			message: 'Install into which agents?',
+			options: detected.map((ag) => ({
+				value: ag.name,
+				label: ag.displayName,
+			})),
+			required: true,
+		});
+
+		if (isCancel(selectedSlugs)) {
+			cancel('Cancelled.');
+			process.exit(0);
+		}
+
+		selectedAgents = AGENTS.filter((ag) =>
+			(selectedSlugs as AgentType[]).includes(ag.name),
+		);
 	}
 
-	const selectedSlugs = await multiselect({
-		message: 'Install into which agents?',
-		options: detected.map((agent) => ({
-			value: agent.name,
-			label: agent.displayName,
-		})),
-		required: true,
-	});
+	let resolvedScope: 'project' | 'global';
 
-	if (isCancel(selectedSlugs)) {
-		cancel('Cancelled.');
-		process.exit(0);
+	if (opts.global) {
+		resolvedScope = 'global';
+	} else if (opts.yes) {
+		resolvedScope = readConfig().defaultScope;
+	} else {
+		const scope = await select({
+			message: 'Install scope?',
+			options: [
+				{ value: 'project', label: 'Project', hint: 'this project only' },
+				{
+					value: 'global',
+					label: 'Global',
+					hint: 'all projects on this machine',
+				},
+			],
+		});
+
+		if (isCancel(scope)) {
+			cancel('Cancelled.');
+			process.exit(0);
+		}
+
+		resolvedScope = scope as 'project' | 'global';
 	}
-
-	const scope = await select({
-		message: 'Install scope?',
-		options: [
-			{ value: 'project', label: 'Project', hint: 'this project only' },
-			{
-				value: 'global',
-				label: 'Global',
-				hint: 'all projects on this machine',
-			},
-		],
-	});
-
-	if (isCancel(scope)) {
-		cancel('Cancelled.');
-		process.exit(0);
-	}
-
-	const selectedAgents = AGENTS.filter((agent) =>
-		(selectedSlugs as AgentType[]).includes(agent.name),
-	);
-	const resolvedScope = scope as 'project' | 'global';
 
 	const installSpin = spinner();
 	const fallback = join(homedir(), '.skills');
 	try {
-		for (const agent of selectedAgents) {
+		for (const ag of selectedAgents) {
 			const baseDir =
 				resolvedScope === 'project'
-					? (agent.directories.skill ?? '.skills')
-					: (agent.globalDirectories.skill ?? fallback);
+					? (ag.directories.skill ?? '.skills')
+					: (ag.globalDirectories.skill ?? fallback);
 
 			const targetDir = join(baseDir, name);
-			installSpin.start(`Installing into ${agent.displayName}…`);
+			installSpin.start(`Installing into ${ag.displayName}…`);
 			await installArtifact(artifact, targetDir);
-			installSpin.stop(`Installed into ${agent.displayName}.`);
+			installSpin.stop(`Installed into ${ag.displayName}.`);
 		}
 	} catch (err) {
 		installSpin.stop('Installation failed.');
@@ -103,7 +136,7 @@ export async function pull(name: string): Promise<void> {
 		source: `${config.remote}/${artifact.path}`,
 		installedAt: new Date().toISOString(),
 		scope: resolvedScope,
-		agents: selectedAgents.map((agent) => agent.name),
+		agents: selectedAgents.map((ag) => ag.name),
 		method: 'copy',
 	});
 
