@@ -1,8 +1,12 @@
 #!/usr/bin/env node
 // @ts-check
-'use strict';
 
-const { readdirSync, readFileSync, writeFileSync, statSync } = require('node:fs');
+const {
+	readdirSync,
+	readFileSync,
+	writeFileSync,
+	statSync,
+} = require('node:fs');
 const { join } = require('node:path');
 
 const SKILLS_DIR = 'skills';
@@ -23,7 +27,11 @@ function parseFrontmatter(content) {
 }
 
 function coerceField(key, raw) {
-	if (key === 'tags') return raw.split(',').map((t) => t.trim()).filter(Boolean);
+	if (key === 'tags')
+		return raw
+			.split(',')
+			.map((tag) => tag.trim())
+			.filter(Boolean);
 	if (key === 'internal') return raw === 'true';
 	return raw;
 }
@@ -52,7 +60,9 @@ for (const dirName of entries) {
 
 	const fm = parseFrontmatter(raw);
 	if (!fm) {
-		process.stderr.write(`⚠ Skipped "${dirName}": missing or invalid frontmatter\n`);
+		process.stderr.write(
+			`⚠ Skipped "${dirName}": missing or invalid frontmatter\n`,
+		);
 		warnCount++;
 		continue;
 	}
@@ -60,7 +70,9 @@ for (const dirName of entries) {
 	let valid = true;
 	for (const field of REQUIRED) {
 		if (!fm[field]) {
-			process.stderr.write(`⚠ Skipped "${dirName}": missing required field "${field}"\n`);
+			process.stderr.write(
+				`⚠ Skipped "${dirName}": missing required field "${field}"\n`,
+			);
 			warnCount++;
 			valid = false;
 			break;
@@ -78,7 +90,8 @@ for (const dirName of entries) {
 
 	if (fm.workspace) artifact.workspace = fm.workspace;
 	if (fm.tags) artifact.tags = coerceField('tags', fm.tags);
-	if (fm.internal !== undefined) artifact.internal = coerceField('internal', fm.internal);
+	if (fm.internal !== undefined)
+		artifact.internal = coerceField('internal', fm.internal);
 
 	artifacts.push(artifact);
 }
@@ -89,7 +102,7 @@ const output = {
 	artifacts,
 };
 
-writeFileSync(OUTPUT, JSON.stringify(output, null, 2) + '\n', 'utf-8');
+writeFileSync(OUTPUT, `${JSON.stringify(output, null, 2)}\n`, 'utf-8');
 
 const count = artifacts.length;
 process.stdout.write(
