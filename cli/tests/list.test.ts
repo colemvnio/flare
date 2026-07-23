@@ -1,10 +1,10 @@
+import { fetchCatalog, readGlobalLock, readProjectLock } from '@flare/core';
 import type { Artifact } from '@flare/types';
-import { fetchCatalog } from '../src/catalog.js';
+import type { MockInstance } from 'vitest';
 import { list } from '../src/commands/list.js';
-import { readGlobalLock, readProjectLock } from '../src/lock.js';
 
-vi.mock('../src/catalog.js', () => ({ fetchCatalog: vi.fn() }));
-vi.mock('../src/lock.js', () => ({
+vi.mock('@flare/core', () => ({
+	fetchCatalog: vi.fn(),
 	readProjectLock: vi.fn(),
 	readGlobalLock: vi.fn(),
 }));
@@ -48,7 +48,7 @@ function emptyLock() {
 }
 
 describe('list', () => {
-	let logSpy: ReturnType<typeof vi.spyOn>;
+	let logSpy: MockInstance;
 
 	beforeEach(() => {
 		vi.clearAllMocks();

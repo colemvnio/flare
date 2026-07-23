@@ -1,22 +1,21 @@
 import { cancel, confirm, isCancel, note, outro } from '@clack/prompts';
-import type { Artifact } from '@flare/types';
-import { fetchCatalog } from '../src/catalog.js';
-import { sync } from '../src/commands/sync.js';
-import { installArtifact } from '../src/installer.js';
 import {
+	fetchCatalog,
+	installArtifact,
 	readGlobalLock,
 	readProjectLock,
 	upsertLockEntry,
-} from '../src/lock.js';
+} from '@flare/core';
+import type { AgentType, Artifact } from '@flare/types';
+import type { MockInstance } from 'vitest';
+import { sync } from '../src/commands/sync.js';
 
-vi.mock('../src/lock.js', () => ({
+vi.mock('@flare/core', () => ({
 	readProjectLock: vi.fn(),
 	readGlobalLock: vi.fn(),
 	upsertLockEntry: vi.fn(),
-}));
-vi.mock('../src/catalog.js', () => ({ fetchCatalog: vi.fn() }));
-vi.mock('../src/installer.js', () => ({ installArtifact: vi.fn() }));
-vi.mock('../src/agents.js', () => ({
+	fetchCatalog: vi.fn(),
+	installArtifact: vi.fn(),
 	AGENTS: [
 		{
 			name: 'claude-code',
@@ -61,7 +60,7 @@ const MOCK_ENTRY = {
 	source: 'https://github.com/example/flare',
 	installedAt: '2026-01-01T00:00:00.000Z',
 	scope: 'project' as const,
-	agents: ['claude-code'] as const,
+	agents: ['claude-code'] as AgentType[],
 	method: 'copy' as const,
 };
 
@@ -74,7 +73,7 @@ function makeCatalog(artifacts: Artifact[]) {
 }
 
 describe('sync', () => {
-	let exitSpy: ReturnType<typeof vi.spyOn>;
+	let exitSpy: MockInstance;
 
 	beforeEach(() => {
 		vi.clearAllMocks();

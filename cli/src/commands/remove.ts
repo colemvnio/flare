@@ -1,8 +1,12 @@
 import { rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { cancel, outro } from '@clack/prompts';
-import { AGENTS } from '../agents.js';
-import { readGlobalLock, readProjectLock, removeLockEntry } from '../lock.js';
+import {
+	AGENTS,
+	readGlobalLock,
+	readProjectLock,
+	removeLockEntry,
+} from '@flare/core';
 
 export async function remove(name: string): Promise<void> {
 	const projectLock = readProjectLock();

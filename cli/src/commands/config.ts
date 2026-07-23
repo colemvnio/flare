@@ -1,4 +1,4 @@
-import { readConfig, writeConfig } from '../config.js';
+import { readConfig, writeConfig } from '@flare/core';
 
 const SUPPORTED_KEYS = [
 	'remote',

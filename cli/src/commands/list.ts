@@ -1,6 +1,5 @@
+import { fetchCatalog, readGlobalLock, readProjectLock } from '@flare/core';
 import pc from 'picocolors';
-import { fetchCatalog } from '../catalog.js';
-import { readGlobalLock, readProjectLock } from '../lock.js';
 
 export interface ListOpts {
 	type?: string;

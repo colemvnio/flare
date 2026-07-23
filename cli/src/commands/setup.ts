@@ -10,14 +10,15 @@ import {
 	spinner,
 	text,
 } from '@clack/prompts';
-import figlet from 'figlet';
-import gradient from 'gradient-string';
-import { readConfig, writeConfig } from '../config.js';
 import {
 	CATALOG_DEFAULT_REMOTE,
 	CATALOG_OWNER,
 	CATALOG_REPO,
-} from '../constants.js';
+	readConfig,
+	writeConfig,
+} from '@flare/core';
+import figlet from 'figlet';
+import gradient from 'gradient-string';
 import {
 	checkRepo,
 	forkRepo,

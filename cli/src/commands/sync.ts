@@ -8,10 +8,14 @@ import {
 	outro,
 	spinner,
 } from '@clack/prompts';
-import { AGENTS } from '../agents.js';
-import { fetchCatalog } from '../catalog.js';
-import { installArtifact } from '../installer.js';
-import { readGlobalLock, readProjectLock, upsertLockEntry } from '../lock.js';
+import {
+	AGENTS,
+	fetchCatalog,
+	installArtifact,
+	readGlobalLock,
+	readProjectLock,
+	upsertLockEntry,
+} from '@flare/core';
 
 export async function sync(): Promise<void> {
 	intro('Syncing installed artifacts…');

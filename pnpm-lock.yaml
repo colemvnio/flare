@@ -17,6 +17,12 @@ importers:
       '@clack/prompts':
         specifier: ^1.7.0
         version: 1.7.0
+      '@flare/core':
+        specifier: workspace:*
+        version: link:../packages/core
+      '@flare/mcp-server':
+        specifier: workspace:*
+        version: link:../mcp-server
       '@flare/types':
         specifier: workspace:*
         version: link:../packages/types
@@ -54,6 +60,9 @@ importers:
 
   mcp-server:
     dependencies:
+      '@flare/core':
+        specifier: workspace:*
+        version: link:../packages/core
       '@flare/types':
         specifier: workspace:*
         version: link:../packages/types
@@ -70,6 +79,22 @@ importers:
       '@types/express':
         specifier: ^5.0.6
         version: 5.0.6
+      '@types/node':
+        specifier: 24.13.2
+        version: 24.13.2
+      typescript:
+        specifier: 6.0.3
+        version: 6.0.3
+      vitest:
+        specifier: 3.2.4
+        version: 3.2.4(@types/node@24.13.2)
+
+  packages/core:
+    dependencies:
+      '@flare/types':
+        specifier: workspace:*
+        version: link:../types
+    devDependencies:
       '@types/node':
         specifier: 24.13.2
         version: 24.13.2

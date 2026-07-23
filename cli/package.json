@@ -13,6 +13,8 @@
 	},
 	"dependencies": {
 		"@clack/prompts": "^1.7.0",
+		"@flare/core": "workspace:*",
+		"@flare/mcp-server": "workspace:*",
 		"@flare/types": "workspace:*",
 		"citty": "0.2.2",
 		"figlet": "^1.11.0",

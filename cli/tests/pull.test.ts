@@ -1,16 +1,21 @@
 import { cancel, multiselect, select } from '@clack/prompts';
+import {
+	detectAgents,
+	fetchCatalog,
+	installArtifact,
+	readConfig,
+	upsertLockEntry,
+} from '@flare/core';
 import type { Artifact } from '@flare/types';
-import { detectAgents } from '../src/agents.js';
-import { fetchCatalog } from '../src/catalog.js';
+import type { MockInstance } from 'vitest';
 import { pull } from '../src/commands/pull.js';
-import { readConfig } from '../src/config.js';
-import { installArtifact } from '../src/installer.js';
-import { upsertLockEntry } from '../src/lock.js';
 
-vi.mock('../src/catalog.js', () => ({ fetchCatalog: vi.fn() }));
-vi.mock('../src/installer.js', () => ({ installArtifact: vi.fn() }));
-vi.mock('../src/lock.js', () => ({ upsertLockEntry: vi.fn() }));
-vi.mock('../src/agents.js', () => ({
+vi.mock('@flare/core', () => ({
+	fetchCatalog: vi.fn(),
+	installArtifact: vi.fn(),
+	upsertLockEntry: vi.fn(),
+	readConfig: vi.fn(),
+	detectAgents: vi.fn(),
 	AGENTS: [
 		{
 			name: 'claude-code',
@@ -25,9 +30,7 @@ vi.mock('../src/agents.js', () => ({
 			globalDirectories: { skill: '/mock/home/.codex/skills' },
 		},
 	],
-	detectAgents: vi.fn(),
 }));
-vi.mock('../src/config.js', () => ({ readConfig: vi.fn() }));
 vi.mock('@clack/prompts', () => ({
 	intro: vi.fn(),
 	outro: vi.fn(),
@@ -65,7 +68,7 @@ function makeCatalog(artifacts: Artifact[]) {
 }
 
 describe('pull', () => {
-	let exitSpy: ReturnType<typeof vi.spyOn>;
+	let exitSpy: MockInstance;
 
 	beforeEach(() => {
 		vi.clearAllMocks();

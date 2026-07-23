@@ -1,9 +1,10 @@
+import { readConfig, writeConfig } from '@flare/core';
 import type { FlareConfig } from '@flare/types';
+import type { MockInstance } from 'vitest';
 import { configGet, configList, configSet } from '../src/commands/config.js';
-import { readConfig, writeConfig } from '../src/config.js';
 
 vi.mock('node:os', () => ({ homedir: () => '/mock/home' }));
-vi.mock('../src/config.js', () => ({
+vi.mock('@flare/core', () => ({
 	readConfig: vi.fn(),
 	writeConfig: vi.fn(),
 }));
@@ -19,7 +20,7 @@ const baseConfig: FlareConfig = {
 };
 
 describe('configList', () => {
-	let logSpy: ReturnType<typeof vi.spyOn>;
+	let logSpy: MockInstance;
 
 	beforeEach(() => {
 		vi.clearAllMocks();
@@ -74,9 +75,9 @@ describe('configList', () => {
 });
 
 describe('configGet', () => {
-	let logSpy: ReturnType<typeof vi.spyOn>;
-	let errorSpy: ReturnType<typeof vi.spyOn>;
-	let exitSpy: ReturnType<typeof vi.spyOn>;
+	let logSpy: MockInstance;
+	let errorSpy: MockInstance;
+	let exitSpy: MockInstance;
 
 	beforeEach(() => {
 		vi.clearAllMocks();
@@ -151,9 +152,9 @@ describe('configGet', () => {
 });
 
 describe('configSet', () => {
-	let logSpy: ReturnType<typeof vi.spyOn>;
-	let errorSpy: ReturnType<typeof vi.spyOn>;
-	let exitSpy: ReturnType<typeof vi.spyOn>;
+	let logSpy: MockInstance;
+	let errorSpy: MockInstance;
+	let exitSpy: MockInstance;
 
 	beforeEach(() => {
 		vi.clearAllMocks();

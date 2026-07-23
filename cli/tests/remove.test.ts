@@ -1,23 +1,18 @@
 import { rmSync } from 'node:fs';
 import { cancel, outro } from '@clack/prompts';
+import { readGlobalLock, readProjectLock, removeLockEntry } from '@flare/core';
 import type { AgentType } from '@flare/types';
+import type { MockInstance } from 'vitest';
 import { remove } from '../src/commands/remove.js';
-import {
-	readGlobalLock,
-	readProjectLock,
-	removeLockEntry,
-} from '../src/lock.js';
 
 vi.mock('node:os', () => ({ homedir: () => '/mock/home' }));
 vi.mock('node:fs', () => ({
 	rmSync: vi.fn(),
 }));
-vi.mock('../src/lock.js', () => ({
+vi.mock('@flare/core', () => ({
 	readProjectLock: vi.fn(),
 	readGlobalLock: vi.fn(),
 	removeLockEntry: vi.fn(),
-}));
-vi.mock('../src/agents.js', () => ({
 	AGENTS: [
 		{
 			name: 'claude-code',
@@ -46,7 +41,7 @@ const mockReadGlobalLock = vi.mocked(readGlobalLock);
 const mockRemoveLockEntry = vi.mocked(removeLockEntry);
 
 describe('remove', () => {
-	let exitSpy: ReturnType<typeof vi.spyOn>;
+	let exitSpy: MockInstance;
 
 	beforeEach(() => {
 		vi.clearAllMocks();

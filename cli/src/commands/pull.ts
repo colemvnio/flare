@@ -9,12 +9,15 @@ import {
 	select,
 	spinner,
 } from '@clack/prompts';
+import {
+	AGENTS,
+	detectAgents,
+	fetchCatalog,
+	installArtifact,
+	readConfig,
+	upsertLockEntry,
+} from '@flare/core';
 import type { AgentType } from '@flare/types';
-import { AGENTS, detectAgents } from '../agents.js';
-import { fetchCatalog } from '../catalog.js';
-import { readConfig } from '../config.js';
-import { installArtifact } from '../installer.js';
-import { upsertLockEntry } from '../lock.js';
 import { list } from './list.js';
 
 export interface PullOpts {
