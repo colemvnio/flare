@@ -134,6 +134,20 @@ const main = defineCommand({
 				await sync();
 			},
 		}),
+		mcp: defineCommand({
+			meta: { description: 'Start the local MCP server for Claude Code.' },
+			args: {
+				port: {
+					type: 'string',
+					alias: 'p',
+					description: 'Port to listen on (default 3742)',
+				},
+			},
+			async run({ args }) {
+				const { mcp } = await import('./commands/mcp.js');
+				await mcp({ port: args.port ? Number(args.port) : undefined });
+			},
+		}),
 		config: defineCommand({
 			meta: { description: 'Read or write Flare config.' },
 			subCommands: {
