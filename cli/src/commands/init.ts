@@ -1,5 +1,6 @@
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import pc from 'picocolors';
 import {
 	cancel,
 	confirm,
@@ -157,12 +158,35 @@ export async function init(
 		}
 	}
 
+	// Detect if we're inside a catalog repo
+	const inCatalog = existsSync('flare.json');
+	const skillsBase = inCatalog ? 'skills' : '.';
+	const skillDir = join(skillsBase, name);
+
+	if (!silent && !inCatalog) {
+		note(
+			[
+				pc.yellow('No flare.json found here.'),
+				'',
+				'flare init is meant to run inside your catalog repo.',
+				'Clone it first:',
+				'',
+				pc.dim('  git clone https://github.com/<you>/flare'),
+				pc.dim('  cd flare'),
+				pc.dim('  flare init'),
+				'',
+				'Creating the skill here anyway...',
+			].join('\n'),
+			'Wrong directory?',
+		);
+	}
+
 	// Scaffold
-	if (existsSync(name)) {
+	if (existsSync(skillDir)) {
 		if (!silent) {
-			cancel(`"${name}" already exists.`);
+			cancel(`"${skillDir}" already exists.`);
 		} else {
-			process.stderr.write(`error: "${name}" already exists\n`);
+			process.stderr.write(`error: "${skillDir}" already exists\n`);
 		}
 		process.exit(1);
 	}
@@ -170,44 +194,64 @@ export async function init(
 	const spin = silent ? null : spinner();
 	spin?.start('Scaffolding…');
 
-	mkdirSync(name);
+	mkdirSync(skillDir, { recursive: true });
 	writeFileSync(
-		join(name, 'SKILL.md'),
+		join(skillDir, 'SKILL.md'),
 		skillMd(name, description, chapters),
 		'utf-8',
 	);
 
 	if (chapters.length > 0) {
-		mkdirSync(join(name, 'references'));
+		mkdirSync(join(skillDir, 'references'));
 		for (const ch of chapters) {
 			writeFileSync(
-				join(name, 'references', `${ch}.md`),
+				join(skillDir, 'references', `${ch}.md`),
 				chapterMd(ch),
 				'utf-8',
 			);
 		}
 	}
 
-	spin?.stop(`Created ${name}/`);
+	spin?.stop(`Created ${skillDir}/`);
 
 	if (silent) {
-		process.stdout.write(`${name}\n`);
+		process.stdout.write(`${skillDir}\n`);
 		return;
 	}
 
 	const cwd = process.cwd();
 	const files = [
-		`  ${fileLink(resolve(cwd, name, 'SKILL.md'), `./${name}/SKILL.md`)}`,
+		`  ${fileLink(resolve(cwd, skillDir, 'SKILL.md'), `./${skillDir}/SKILL.md`)}`,
 		...chapters.map(
 			(chapter) =>
-				`  ${fileLink(resolve(cwd, name, 'references', `${chapter}.md`), `./${name}/references/${chapter}.md`)}`,
+				`  ${fileLink(resolve(cwd, skillDir, 'references', `${chapter}.md`), `./${skillDir}/references/${chapter}.md`)}`,
 		),
 	].join('\n');
 	note(files, 'Created — click a file to open it');
 
-	note(
-		"Add this folder to your catalog repo's skills/ directory, then open a PR.",
-		'Next step',
-	);
+	if (inCatalog) {
+		note(
+			[
+				'Publish your skill:',
+				'',
+				pc.dim(`  git add skills/${name}`),
+				pc.dim(`  git commit -m "feat(skills): add ${name}"`),
+				pc.dim('  git push'),
+				'',
+				`CI regenerates ${pc.bold('flare.json')} automatically.`,
+				`Then run ${pc.bold('flare pull ' + name)} in any project to install it.`,
+			].join('\n'),
+			'Next steps',
+		);
+	} else {
+		note(
+			[
+				`Move ${pc.bold(skillDir + '/')} into your catalog repo's ${pc.bold('skills/')} directory,`,
+				'then commit and push — CI regenerates the index automatically.',
+			].join('\n'),
+			'Next steps',
+		);
+	}
+
 	outro('Skill scaffolded.');
 }
