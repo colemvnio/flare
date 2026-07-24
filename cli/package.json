@@ -1,9 +1,20 @@
 {
-	"name": "@flare/cli",
+	"name": "@tryflare/cli",
 	"version": "0.0.1",
 	"type": "module",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/colemvnio/flare.git",
+		"directory": "cli"
+	},
 	"bin": {
 		"flare": "./dist/cli.js"
+	},
+	"files": [
+		"dist"
+	],
+	"publishConfig": {
+		"access": "public"
 	},
 	"scripts": {
 		"build": "tsup",
@@ -13,18 +24,20 @@
 	},
 	"dependencies": {
 		"@clack/prompts": "^1.7.0",
-		"@flare/core": "workspace:*",
-		"@flare/mcp-server": "workspace:*",
-		"@flare/types": "workspace:*",
 		"citty": "0.2.2",
 		"figlet": "^1.11.0",
 		"gradient-string": "^3.0.0",
 		"gray-matter": "4.0.3",
-		"picocolors": "1.1.1"
+		"picocolors": "1.1.1",
+		"update-notifier": "^7.3.1"
 	},
 	"devDependencies": {
+		"@flare/core": "workspace:*",
+		"@flare/mcp-server": "workspace:*",
+		"@flare/types": "workspace:*",
 		"@types/figlet": "^1.7.0",
 		"@types/node": "24.13.2",
+		"@types/update-notifier": "^6.0.8",
 		"tsup": "8.5.1",
 		"typescript": "6.0.3",
 		"vitest": "3.2.4"
