@@ -1,7 +1,7 @@
 ---
 name: flare-cli
 type: skill
-version: 1.0.0
+version: 1.0.1
 description: Load when using or troubleshooting the Flare CLI. Covers all commands.
 ---
 

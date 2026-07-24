@@ -1,6 +1,6 @@
 {
   "version": "1.0.0",
-  "generated": "2026-07-24T03:05:24.907Z",
+  "generated": "2026-07-24T18:03:12.646Z",
   "artifacts": [
     {
       "name": "create-skill",
@@ -12,7 +12,7 @@
     {
       "name": "flare-cli",
       "type": "skill",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "description": "Load when using or troubleshooting the Flare CLI. Covers all commands.",
       "path": "skills/flare-cli"
     }
