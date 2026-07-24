@@ -6,6 +6,7 @@ on:
       - main
     paths:
       - 'skills/**'
+      - 'flare.json'
   workflow_dispatch:
 
 permissions:
