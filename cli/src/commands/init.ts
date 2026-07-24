@@ -1,5 +1,5 @@
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { join } from 'node:path';
 import pc from 'picocolors';
 import {
 	cancel,
@@ -63,10 +63,6 @@ function chapterMd(name: string): string {
 	return `# ${titleCase(name)}\n\n<!-- Add content here. -->\n`;
 }
 
-function fileLink(absPath: string, label: string): string {
-	const uri = `file://${absPath}`;
-	return `\x1b]8;;${uri}\x07${label}\x1b]8;;\x07`;
-}
 
 export interface InitOpts {
 	description?: string;
@@ -162,18 +158,13 @@ export async function init(
 	if (!silent && !inCatalog) {
 		note(
 			[
-				pc.yellow('No flare.json found here.'),
+				'No flare.json found here.',
+				'Run ' + pc.bold('flare setup') + ' to connect and clone your catalog,',
+				'then run flare init from inside it.',
 				'',
-				'flare init is meant to run inside your catalog repo.',
-				'Clone it first:',
-				'',
-				pc.dim('  git clone https://github.com/<you>/flare'),
-				pc.dim('  cd flare'),
-				pc.dim('  flare init'),
-				'',
-				'Creating the skill here anyway...',
+				'Creating the skill here for now…',
 			].join('\n'),
-			'Wrong directory?',
+			'Heads up',
 		);
 	}
 
@@ -214,15 +205,11 @@ export async function init(
 		return;
 	}
 
-	const cwd = process.cwd();
 	const files = [
-		`  ${fileLink(resolve(cwd, skillDir, 'SKILL.md'), `./${skillDir}/SKILL.md`)}`,
-		...chapters.map(
-			(chapter) =>
-				`  ${fileLink(resolve(cwd, skillDir, 'references', `${chapter}.md`), `./${skillDir}/references/${chapter}.md`)}`,
-		),
+		`  ./${skillDir}/SKILL.md`,
+		...chapters.map((ch) => `  ./${skillDir}/references/${ch}.md`),
 	].join('\n');
-	note(files, 'Created — click a file to open it');
+	note(files, 'Files created');
 
 	if (inCatalog) {
 		note(
@@ -235,14 +222,6 @@ export async function init(
 				'',
 				`CI regenerates ${pc.bold('flare.json')} automatically.`,
 				`Then run ${pc.bold('flare pull ' + name)} in any project to install it.`,
-			].join('\n'),
-			'Next steps',
-		);
-	} else {
-		note(
-			[
-				`Move ${pc.bold(skillDir + '/')} into your catalog repo's ${pc.bold('skills/')} directory,`,
-				'then commit and push — CI regenerates the index automatically.',
 			].join('\n'),
 			'Next steps',
 		);
