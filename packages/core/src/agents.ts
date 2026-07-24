@@ -23,6 +23,12 @@ export const AGENTS: AgentConfig[] = [
 		globalDirectories: { skill: join(home, '.agents', 'skills') },
 	},
 	{
+		name: 'hermes',
+		displayName: 'Hermes',
+		directories: { skill: '.hermes/skills' },
+		globalDirectories: { skill: join(home, '.hermes', 'skills') },
+	},
+	{
 		name: 'opencode',
 		displayName: 'OpenCode',
 		directories: { skill: '.opencode/skills' },
@@ -41,6 +47,12 @@ export const AGENTS: AgentConfig[] = [
 		globalDirectories: { skill: join(home, '.copilot', 'skills') },
 	},
 	{
+		name: 'pi',
+		displayName: 'Pi',
+		directories: { skill: '.agents/skills' },
+		globalDirectories: { skill: join(home, '.pi', 'agent', 'skills') },
+	},
+	{
 		name: 'windsurf',
 		displayName: 'Windsurf',
 		directories: { skill: '.windsurf/skills' },
@@ -51,9 +63,11 @@ export const AGENTS: AgentConfig[] = [
 const DETECT_DIRS: Record<AgentType, string> = {
 	'claude-code': claudeHome,
 	codex: codexHome,
+	hermes: join(home, '.hermes'),
 	opencode: join(xdgConfig, 'opencode'),
 	'gemini-cli': join(home, '.gemini'),
 	'github-copilot': join(home, '.copilot'),
+	pi: join(home, '.pi'),
 	windsurf: join(home, '.codeium', 'windsurf'),
 };
 
