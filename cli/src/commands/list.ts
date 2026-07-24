@@ -8,7 +8,7 @@ export interface ListOpts {
 }
 
 export async function list(opts: ListOpts = {}): Promise<void> {
-	const catalog = await fetchCatalog();
+	const catalog = await fetchCatalog({ force: true });
 	let artifacts = catalog.artifacts;
 
 	if (opts.type !== undefined) {

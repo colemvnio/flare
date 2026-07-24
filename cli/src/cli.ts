@@ -1,5 +1,5 @@
 import { cancel } from '@clack/prompts';
-import { readCatalogCache, readGlobalLock, readProjectLock } from '@flare/core';
+import { fetchCatalog, readCatalogCacheAny, readGlobalLock, readProjectLock } from '@flare/core';
 import { defineCommand, runMain } from 'citty';
 import gradient from 'gradient-string';
 import pc from 'picocolors';
@@ -33,7 +33,7 @@ function printFooter(): void {
 
 	let updateLine = '';
 	try {
-		const catalog = readCatalogCache();
+		const catalog = readCatalogCacheAny();
 		if (catalog) {
 			const seenNames = new Set<string>();
 			const installed = [
@@ -271,5 +271,7 @@ const main = defineCommand({
 });
 
 (async () => {
+	// Refresh cache in the background so the footer always has fresh update counts.
+	fetchCatalog({ force: true }).catch(() => {});
 	await runMain(main);
 })();
