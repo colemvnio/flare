@@ -5,7 +5,6 @@ export type AgentType =
 	| 'codex'
 	| 'hermes'
 	| 'opencode'
-	| 'gemini-cli'
 	| 'github-copilot'
 	| 'pi'
 	| 'windsurf';
