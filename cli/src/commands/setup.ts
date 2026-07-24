@@ -49,6 +49,49 @@ function getGhToken(): string | null {
 	}
 }
 
+const EDITORS = [
+	{ cmd: 'cursor',   label: 'Cursor' },
+	{ cmd: 'windsurf', label: 'Windsurf' },
+	{ cmd: 'code',     label: 'VS Code' },
+	{ cmd: 'zed',      label: 'Zed' },
+] as const;
+
+function detectEditors(): Array<{ cmd: string; label: string }> {
+	return EDITORS.filter((ed) => {
+		try {
+			execSync(`which ${ed.cmd}`, { stdio: 'pipe', cwd: homedir() });
+			return true;
+		} catch {
+			return false;
+		}
+	});
+}
+
+async function offerOpenInEditor(catalogPath: string): Promise<void> {
+	const editors = detectEditors();
+
+	if (editors.length === 0) {
+		// Fallback: open in Finder on macOS
+		if (process.platform === 'darwin') {
+			const openNow = await confirm({ message: 'Open folder in Finder?' });
+			if (!isCancel(openNow) && openNow) {
+				execSync(`open "${catalogPath}"`, { cwd: homedir() });
+			}
+		}
+		return;
+	}
+
+	const options = [
+		...editors.map((ed) => ({ value: ed.cmd, label: `Open in ${ed.label}` })),
+		{ value: 'skip', label: 'Skip' },
+	];
+
+	const pick = await select({ message: 'Open the catalog in your editor?', options });
+	if (isCancel(pick) || pick === 'skip') return;
+
+	execSync(`${pick} "${catalogPath}"`, { cwd: homedir() });
+}
+
 function expandPath(input: string): string {
 	const trimmed = input.trim();
 	return resolve(trimmed.startsWith('~') ? join(homedir(), trimmed.slice(1)) : trimmed);
@@ -254,15 +297,9 @@ async function offerInit(catalogPath: string): Promise<void> {
 	if (createNow) {
 		process.chdir(catalogPath);
 		await init(undefined, {});
-	} else {
-		note(
-			[
-				`cd ${catalogPath}`,
-				'flare init',
-			].join('\n'),
-			'Whenever you\'re ready',
-		);
 	}
+
+	await offerOpenInEditor(catalogPath);
 }
 
 export async function setup(): Promise<void> {
