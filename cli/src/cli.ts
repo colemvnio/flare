@@ -1,5 +1,9 @@
 import { cancel } from '@clack/prompts';
+import { readCatalogCache, readGlobalLock, readProjectLock } from '@flare/core';
 import { defineCommand, runMain } from 'citty';
+import gradient from 'gradient-string';
+import pc from 'picocolors';
+import { randomJoke } from './jokes.js';
 import { init } from './commands/init.js';
 import { list } from './commands/list.js';
 import { pull } from './commands/pull.js';
@@ -7,20 +11,83 @@ import { remove } from './commands/remove.js';
 import { setup } from './commands/setup.js';
 import { sync } from './commands/sync.js';
 
+const FLARE_GRADIENT = ['#ff9a00', '#ff6b35', '#f72585', '#7209b7'] as const;
+const ISSUES_URL = 'https://github.com/colemvnio/flare/issues/new';
+
+// Suppressed on SIGINT and fatal errors; shown on every other exit with code 0.
+let showFooter = true;
+
+function printFooter(): void {
+	if (!process.stdout.isTTY) return;
+
+	const time = new Date().toLocaleTimeString('en-US', {
+		hour12: false,
+		hour: '2-digit',
+		minute: '2-digit',
+		second: '2-digit',
+	});
+
+	const brand = gradient(FLARE_GRADIENT)('flare');
+	const joke = randomJoke();
+	const footer = `  ${brand}${pc.dim(` · ${time} · ${joke}`)}`;
+
+	let updateLine = '';
+	try {
+		const catalog = readCatalogCache();
+		if (catalog) {
+			const seenNames = new Set<string>();
+			const installed = [
+				...readProjectLock().artifacts,
+				...readGlobalLock().artifacts,
+			].filter((en) => {
+				if (seenNames.has(en.name)) return false;
+				seenNames.add(en.name);
+				return true;
+			});
+			const stale = installed.filter((en) => {
+				const ar = catalog.artifacts.find((ca) => ca.name === en.name);
+				return ar !== undefined && ar.version !== en.version;
+			}).length;
+			if (stale > 0) {
+				updateLine = pc.dim(
+					`  ↑ ${stale} update${stale === 1 ? '' : 's'} available — run flare sync\n`,
+				);
+			}
+		}
+	} catch {
+		// never let a stale-check error surface
+	}
+
+	const width = process.stdout.columns || 80;
+	const rule = gradient(FLARE_GRADIENT)('─'.repeat(width));
+	process.stdout.write(`\n${rule}\n${updateLine}${footer}\n\n`);
+}
+
+process.on('exit', (code) => {
+	// Always restore cursor and raw mode — @clack may leave them dirty if
+	// process.exit() is called mid-prompt or mid-spinner.
+	process.stdout.write('\x1b[?25h');
+	if (process.stdin.isTTY) {
+		try { process.stdin.setRawMode(false); } catch {}
+	}
+	if (showFooter && code === 0) printFooter();
+});
+
 process.on('SIGINT', () => {
+	showFooter = false;
 	cancel('Cancelled.');
 	process.exit(0);
 });
 
-process.on('uncaughtException', (err) => {
+function handleFatalError(err: unknown): never {
+	showFooter = false;
 	cancel(err instanceof Error ? err.message : String(err));
+	console.error(pc.dim(`\n  Bug? Open an issue: ${ISSUES_URL}`));
 	process.exit(1);
-});
+}
 
-process.on('unhandledRejection', (err) => {
-	cancel(err instanceof Error ? err.message : String(err));
-	process.exit(1);
-});
+process.on('uncaughtException', handleFatalError);
+process.on('unhandledRejection', handleFatalError);
 
 const main = defineCommand({
 	meta: {
@@ -134,6 +201,13 @@ const main = defineCommand({
 				await sync();
 			},
 		}),
+		copy: defineCommand({
+			meta: { description: 'Copy catalog + installed skills to clipboard for LLM context.' },
+			async run() {
+				const { copy } = await import('./commands/copy.js');
+				await copy();
+			},
+		}),
 		mcp: defineCommand({
 			meta: { description: 'Start the local MCP server for Claude Code.' },
 			args: {
@@ -196,4 +270,6 @@ const main = defineCommand({
 	},
 });
 
-runMain(main);
+(async () => {
+	await runMain(main);
+})();
