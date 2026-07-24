@@ -1,8 +1,10 @@
+import { readFileSync } from 'node:fs';
 import { cancel } from '@clack/prompts';
 import { fetchCatalog, readCatalogCacheAny, readGlobalLock, readNewSkills, readProjectLock } from '@flare/core';
 import { defineCommand, runMain } from 'citty';
 import gradient from 'gradient-string';
 import pc from 'picocolors';
+import updateNotifier from 'update-notifier';
 import { randomJoke } from './jokes.js';
 import { init } from './commands/init.js';
 import { list } from './commands/list.js';
@@ -13,6 +15,9 @@ import { sync } from './commands/sync.js';
 
 const FLARE_GRADIENT = ['#ff9a00', '#ff6b35', '#f72585', '#7209b7'] as const;
 const ISSUES_URL = 'https://github.com/colemvnio/flare/issues/new';
+
+const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+const notifier = updateNotifier({ pkg, updateCheckInterval: 1000 * 60 * 60 * 24 });
 
 // Suppressed on SIGINT and fatal errors; shown on every other exit with code 0.
 let showFooter = true;
@@ -35,6 +40,13 @@ function printFooter(): void {
 	try {
 		const catalog = readCatalogCacheAny();
 		const hints: string[] = [];
+
+		if (notifier.update) {
+			hints.push(
+				pc.bold(pc.cyan(`⬆ Update available ${notifier.update.current} → ${notifier.update.latest}`)) +
+				pc.dim(' — run npm i -g @tryflare/cli'),
+			);
+		}
 
 		if (catalog) {
 			const seenNames = new Set<string>();
