@@ -61,7 +61,7 @@ function printFooter(): void {
 		const newSkills = readNewSkills();
 		if (newSkills.length > 0) {
 			hints.push(
-				gradient(FLARE_GRADIENT)(pc.bold(`✦ New skill${newSkills.length === 1 ? '' : 's'}:`)) +
+				gradient(FLARE_GRADIENT)(`✦ New skill${newSkills.length === 1 ? '' : 's'}:`) +
 				' ' + pc.bold(newSkills.join(', ')) +
 				pc.dim(' — run flare pull'),
 			);
