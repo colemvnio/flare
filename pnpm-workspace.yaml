@@ -1,7 +1,9 @@
 packages:
   - 'cli'
   - 'mcp-server'
+  - 'maintenance-harness'
   - 'packages/*'
 
 allowBuilds:
   esbuild: true
+  msgpackr-extract: set this to true or false

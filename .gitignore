@@ -35,5 +35,8 @@ Thumbs.db
 # Ignore built ts files
 **/dist/
 
+# Boyscout harness run artifacts (worktrees, logs, audit trail)
+maintenance-harness/runs/
+
 # ignore yarn.lock
 yarn.lock
