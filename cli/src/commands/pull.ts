@@ -72,6 +72,7 @@ export async function pull(name: string, opts: PullOpts = {}): Promise<void> {
 				value: ag.name,
 				label: ag.displayName,
 			})),
+			initialValues: detected.map((ag) => ag.name),
 			required: true,
 		});
 
