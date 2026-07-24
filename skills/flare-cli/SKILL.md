@@ -12,9 +12,9 @@ description: Load when using or troubleshooting the Flare CLI. Covers all comman
 ## Installation
 
 ```sh
-npm install -g @flare/cli
+npm install -g @tryflare/cli
 # or
-pnpm add -g @flare/cli
+pnpm add -g @tryflare/cli
 ```
 
 ## Commands
