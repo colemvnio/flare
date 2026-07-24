@@ -184,8 +184,6 @@ async function resolveCatalog(
 }
 
 async function cloneAndInit(remote: string, repoName: string): Promise<void> {
-	const defaultPath = join(homedir(), 'Documents', repoName);
-
 	const rawPath = await text({
 		message: 'Where should we clone it?',
 		initialValue: `~/Documents/${repoName}`,
@@ -209,6 +207,7 @@ async function cloneAndInit(remote: string, repoName: string): Promise<void> {
 		execSync(`git clone "${remote}" "${targetPath}"`, {
 			stdio: 'pipe',
 			encoding: 'utf-8',
+			cwd: homedir(),
 		});
 		cloneSpin.stop(`Cloned to ${targetPath}`);
 	} catch (err) {
