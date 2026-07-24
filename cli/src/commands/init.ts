@@ -82,7 +82,6 @@ export async function init(
 
 	if (!silent) intro('New skill.');
 
-	// Name
 	let name: string;
 	if (nameArg) {
 		name = kebab(nameArg);
@@ -99,7 +98,6 @@ export async function init(
 		name = kebab(nameInput as string);
 	}
 
-	// Description
 	let description: string;
 	if (opts.description) {
 		description = opts.description;
@@ -116,7 +114,6 @@ export async function init(
 		description = (descInput as string).trim();
 	}
 
-	// Chapters
 	let chapters: string[] = [];
 	if (opts.chapters !== undefined) {
 		chapters = opts.chapters
@@ -158,7 +155,6 @@ export async function init(
 		}
 	}
 
-	// Detect if we're inside a catalog repo
 	const inCatalog = existsSync('flare.json');
 	const skillsBase = inCatalog ? 'skills' : '.';
 	const skillDir = join(skillsBase, name);
@@ -181,7 +177,6 @@ export async function init(
 		);
 	}
 
-	// Scaffold
 	if (existsSync(skillDir)) {
 		if (!silent) {
 			cancel(`"${skillDir}" already exists.`);

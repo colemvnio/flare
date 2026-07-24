@@ -1,5 +1,4 @@
 const JOKES: string[] = [
-	// Classic
 	'Why do programmers prefer dark mode? Because light attracts bugs.',
 	'There are 10 types of people in the world: those who understand binary, and those who don\'t.',
 	'A SQL query walks into a bar, walks up to two tables and asks: "Can I join you?"',
@@ -13,14 +12,12 @@ const JOKES: string[] = [
 	'There\'s no place like 127.0.0.1.',
 	'ERROR: Keyboard not found. Press any key to continue.',
 
-	// Git
 	'git commit -m "hopefully this works"',
 	'git push --force: the nuclear option.',
 	'git blame: the art of finding someone else to yell at.',
 	'Git history: a detailed record of past mistakes and optimistic lies.',
 	'git stash pop: "I wonder what past me was working on."',
 
-	// Debugging
 	'Debugging is like being a detective in a crime movie where you are also the murderer.',
 	'The first rule of programming: if it works, don\'t touch it.',
 	'It works on my machine. Ship the machine.',
@@ -28,7 +25,6 @@ const JOKES: string[] = [
 	'TODO: fix this later — written 3 years ago.',
 	'// This is a hack. A really ugly hack. But it works.',
 
-	// Language jokes
 	'Python: making whitespace matter since 1991.',
 	'JavaScript: the only language where undefined is well-defined.',
 	'TypeScript: JavaScript for people who like reading error novels.',
@@ -36,14 +32,12 @@ const JOKES: string[] = [
 	'PHP: it\'s not a bug, it\'s a quirk.',
 	'CSS: it\'s never centered. Never.',
 
-	// AI / LLM era
 	'AI will take your job — right after it hallucinates a better résumé.',
 	'"I asked an LLM to refactor my code. It apologized and wrote a poem instead."',
 	'"Works on my machine." — AI, probably, since it has no machine.',
 	'Copilot suggested it, the tests passed, production is on fire.',
 	'Prompt engineering: convincing a robot to do what you actually meant.',
 
-	// Culture
 	'Algorithm: a word used by programmers when they don\'t want to explain what they did.',
 	'A programmer\'s wife says "get milk, and if they have eggs, get a dozen." He returned with 12 gallons of milk.',
 	'How do you comfort a JavaScript developer? You console them.',

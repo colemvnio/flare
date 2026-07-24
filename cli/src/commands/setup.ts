@@ -64,12 +64,10 @@ const EDITORS: Array<{ cmd: string; label: string }> = [
 const TOOLBOX_SCRIPTS = join(homedir(), 'Library', 'Application Support', 'JetBrains', 'Toolbox', 'scripts');
 
 function resolveCmd(cmd: string): string | null {
-	// Check $PATH first
 	try {
 		execSync(`which ${cmd}`, { stdio: 'pipe', cwd: homedir() });
 		return cmd;
 	} catch {}
-	// Check JetBrains Toolbox scripts dir (macOS)
 	if (process.platform === 'darwin') {
 		const toolboxCmd = join(TOOLBOX_SCRIPTS, cmd);
 		if (existsSync(toolboxCmd)) return toolboxCmd;
@@ -90,7 +88,6 @@ async function offerOpenInEditor(catalogPath: string): Promise<void> {
 	const editors = detectEditors();
 
 	if (editors.length === 0) {
-		// Fallback: open in Finder on macOS
 		if (process.platform === 'darwin') {
 			const openNow = await confirm({ message: 'Open folder in Finder?' });
 			if (!isCancel(openNow) && openNow) {
@@ -141,7 +138,6 @@ async function pickOwner(
 		return { owner: username, isOrg: false };
 	}
 
-	// Team: try to list orgs from GitHub
 	const orgsSpin = spinner();
 	orgsSpin.start('Fetching your GitHub orgs…');
 	const orgResult = await getUserOrgs(token);
@@ -173,7 +169,6 @@ async function pickOwner(
 		return { owner: picked as string, isOrg: true };
 	}
 
-	// Fallback: manual input
 	const orgInput = await text({
 		message: 'GitHub org name?',
 		placeholder: 'acme',

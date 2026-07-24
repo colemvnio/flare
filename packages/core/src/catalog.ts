@@ -60,13 +60,11 @@ export function readCatalogCache(): FlareJson | null {
 	return cached.data;
 }
 
-// Returns cached data regardless of TTL — used by the footer.
 export function readCatalogCacheAny(): FlareJson | null {
 	const cached = readCache();
 	return cached?.data ?? null;
 }
 
-// Returns names of skills first seen within the last 7 days.
 export function readNewSkills(): string[] {
 	const cached = readCache();
 	if (!cached?.firstSeen) return [];
