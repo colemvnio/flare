@@ -40,6 +40,13 @@ function isFresh(entry: CacheEntry, ttl: number): boolean {
 	return Date.now() - entry.fetchedAt < ttl * 1000;
 }
 
+export function readCatalogCache(): FlareJson | null {
+	const config = readConfig();
+	const cached = readCache();
+	if (cached === null || !isFresh(cached, config.cache.ttl)) return null;
+	return cached.data;
+}
+
 export async function fetchCatalog(
 	opts: { force?: boolean } = {},
 ): Promise<FlareJson> {
@@ -57,8 +64,12 @@ export async function fetchCatalog(
 	const response = await fetch(url, { headers });
 
 	if (!response.ok) {
+		const hint =
+			response.status === 404 && !config.githubToken
+				? ' (no token configured — run `flare setup` to authenticate)'
+				: '';
 		throw new Error(
-			`Failed to fetch catalog: ${response.status} ${response.statusText}`,
+			`Failed to fetch catalog: ${response.status} ${response.statusText}${hint}`,
 		);
 	}
 
