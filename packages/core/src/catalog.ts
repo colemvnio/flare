@@ -7,9 +7,12 @@ import { readConfig } from './config.js';
 const CACHE_DIR = join(homedir(), '.flare');
 const CACHE_PATH = join(CACHE_DIR, 'catalog-cache.json');
 
+const NEW_SKILL_WINDOW_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
+
 interface CacheEntry {
 	fetchedAt: number;
 	data: FlareJson;
+	firstSeen: Record<string, number>;
 }
 
 function toRawUrl(remote: string): string {
@@ -27,11 +30,18 @@ function readCache(): CacheEntry | null {
 	}
 }
 
-function writeCache(data: FlareJson): void {
+function writeCache(data: FlareJson, prevFirstSeen: Record<string, number>): void {
+	const now = Date.now();
+	const firstSeen: Record<string, number> = { ...prevFirstSeen };
+	for (const artifact of data.artifacts) {
+		if (!(artifact.name in firstSeen)) {
+			firstSeen[artifact.name] = now;
+		}
+	}
 	mkdirSync(CACHE_DIR, { recursive: true });
 	writeFileSync(
 		CACHE_PATH,
-		JSON.stringify({ fetchedAt: Date.now(), data }),
+		JSON.stringify({ fetchedAt: now, data, firstSeen }),
 		'utf-8',
 	);
 }
@@ -47,10 +57,20 @@ export function readCatalogCache(): FlareJson | null {
 	return cached.data;
 }
 
-// Returns cached data regardless of TTL — used by the footer update check.
+// Returns cached data regardless of TTL — used by the footer.
 export function readCatalogCacheAny(): FlareJson | null {
 	const cached = readCache();
 	return cached?.data ?? null;
+}
+
+// Returns names of skills first seen within the last 7 days.
+export function readNewSkills(): string[] {
+	const cached = readCache();
+	if (!cached?.firstSeen) return [];
+	const cutoff = Date.now() - NEW_SKILL_WINDOW_MS;
+	return Object.entries(cached.firstSeen)
+		.filter(([, ts]) => ts > cutoff)
+		.map(([name]) => name);
 }
 
 export async function fetchCatalog(
@@ -80,6 +100,6 @@ export async function fetchCatalog(
 	}
 
 	const data = (await response.json()) as FlareJson;
-	writeCache(data);
+	writeCache(data, cached?.firstSeen ?? {});
 	return data;
 }

@@ -1,5 +1,5 @@
 import { cancel } from '@clack/prompts';
-import { fetchCatalog, readCatalogCacheAny, readGlobalLock, readProjectLock } from '@flare/core';
+import { fetchCatalog, readCatalogCacheAny, readGlobalLock, readNewSkills, readProjectLock } from '@flare/core';
 import { defineCommand, runMain } from 'citty';
 import gradient from 'gradient-string';
 import pc from 'picocolors';
@@ -34,6 +34,8 @@ function printFooter(): void {
 	let updateLine = '';
 	try {
 		const catalog = readCatalogCacheAny();
+		const hints: string[] = [];
+
 		if (catalog) {
 			const seenNames = new Set<string>();
 			const installed = [
@@ -49,10 +51,17 @@ function printFooter(): void {
 				return ar !== undefined && ar.version !== en.version;
 			}).length;
 			if (stale > 0) {
-				updateLine = pc.dim(
-					`  ↑ ${stale} update${stale === 1 ? '' : 's'} available — run flare sync\n`,
-				);
+				hints.push(`↑ ${stale} update${stale === 1 ? '' : 's'} available — run flare sync`);
 			}
+		}
+
+		const newSkills = readNewSkills();
+		if (newSkills.length > 0) {
+			hints.push(`✦ new: ${newSkills.join(', ')}`);
+		}
+
+		if (hints.length > 0) {
+			updateLine = pc.dim(`  ${hints.join('  ·  ')}\n`);
 		}
 	} catch {
 		// never let a stale-check error surface
