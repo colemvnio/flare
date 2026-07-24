@@ -43,7 +43,7 @@ function renderBanner(): void {
 
 function getGhToken(): string | null {
 	try {
-		return execSync('gh auth token', { encoding: 'utf-8' }).trim();
+		return execSync('gh auth token', { encoding: 'utf-8', cwd: homedir() }).trim();
 	} catch {
 		return null;
 	}
