@@ -1,6 +1,10 @@
 import { execSync } from 'node:child_process';
+import { existsSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { join, resolve } from 'node:path';
 import {
 	cancel,
+	confirm,
 	intro,
 	isCancel,
 	note,
@@ -26,6 +30,7 @@ import {
 	getUserOrgs,
 	waitForRepo,
 } from '../github.js';
+import { init } from './init.js';
 
 function renderBanner(): void {
 	const art = figlet.textSync('FLARE', { font: 'Slant', width: 80 });
@@ -41,6 +46,11 @@ function getGhToken(): string | null {
 	} catch {
 		return null;
 	}
+}
+
+function expandPath(input: string): string {
+	const trimmed = input.trim();
+	return resolve(trimmed.startsWith('~') ? join(homedir(), trimmed.slice(1)) : trimmed);
 }
 
 async function pickOwner(
@@ -154,6 +164,89 @@ async function resolveCatalog(
 	}
 }
 
+async function cloneAndInit(remote: string, repoName: string): Promise<void> {
+	const defaultPath = join(homedir(), 'Documents', repoName);
+
+	const rawPath = await text({
+		message: 'Where should we clone it?',
+		initialValue: `~/Documents/${repoName}`,
+		validate: (val) => {
+			if (!val?.trim()) return 'Path is required.';
+			const expanded = expandPath(val);
+			if (existsSync(expanded)) return `${expanded} already exists.`;
+		},
+	});
+
+	if (isCancel(rawPath)) {
+		cancel('Setup cancelled.');
+		process.exit(0);
+	}
+
+	const targetPath = expandPath(rawPath as string);
+	const cloneSpin = spinner();
+	cloneSpin.start(`Cloning into ${targetPath}…`);
+
+	try {
+		execSync(`git clone "${remote}" "${targetPath}"`, {
+			stdio: 'pipe',
+			encoding: 'utf-8',
+		});
+		cloneSpin.stop(`Cloned to ${targetPath}`);
+	} catch (err) {
+		cloneSpin.stop('Clone failed.');
+		const msg = err instanceof Error ? err.message : String(err);
+		cancel(`git clone failed: ${msg}`);
+		process.exit(1);
+	}
+
+	await offerInit(targetPath);
+}
+
+async function useExisting(): Promise<void> {
+	const rawPath = await text({
+		message: 'Path to your local catalog?',
+		placeholder: `~/Documents/${CATALOG_REPO}`,
+		validate: (val) => {
+			if (!val?.trim()) return 'Path is required.';
+			const expanded = expandPath(val);
+			if (!existsSync(expanded)) return `${expanded} does not exist.`;
+			if (!existsSync(join(expanded, 'flare.json')))
+				return `No flare.json found in ${expanded} — not a catalog repo.`;
+		},
+	});
+
+	if (isCancel(rawPath)) {
+		cancel('Setup cancelled.');
+		process.exit(0);
+	}
+
+	await offerInit(expandPath(rawPath as string));
+}
+
+async function offerInit(catalogPath: string): Promise<void> {
+	const createNow = await confirm({
+		message: 'Create your first skill now?',
+	});
+
+	if (isCancel(createNow)) {
+		cancel('Setup cancelled.');
+		process.exit(0);
+	}
+
+	if (createNow) {
+		process.chdir(catalogPath);
+		await init(undefined, {});
+	} else {
+		note(
+			[
+				`cd ${catalogPath}`,
+				'flare init',
+			].join('\n'),
+			'Whenever you\'re ready',
+		);
+	}
+}
+
 export async function setup(): Promise<void> {
 	console.clear();
 	renderBanner();
@@ -252,15 +345,12 @@ export async function setup(): Promise<void> {
 	}
 
 	const existingConfig = readConfig();
+	const isFirstSetup = !existingConfig.githubToken || existingConfig.remote !== remote;
 	try {
 		writeConfig({
 			...existingConfig,
 			githubToken: token,
-			// Only update remote if it was the default or unset
-			remote:
-				existingConfig.remote === CATALOG_DEFAULT_REMOTE
-					? remote
-					: existingConfig.remote,
+			remote,
 		});
 	} catch {
 		cancel(
@@ -269,9 +359,53 @@ export async function setup(): Promise<void> {
 		process.exit(1);
 	}
 
+	const catalogShort = remote.replace('https://github.com/', '');
+	const repoName = catalogShort.split('/')[1] ?? CATALOG_REPO;
+
 	note(
-		`Logged in as @${username} on github.com\nCatalog: ${remote.replace('https://github.com/', 'github.com/')}`,
+		`Logged in as @${username} on github.com\nCatalog: ${catalogShort}`,
 		'Connected',
 	);
-	outro("You're all set! Run `flare list` to see available skills.");
+
+	const action = await select({
+		message: 'How would you like to work with your catalog?',
+		options: [
+			{
+				value: 'clone',
+				label: 'Clone it to this machine',
+				hint: isFirstSetup ? 'recommended' : undefined,
+			},
+			{
+				value: 'existing',
+				label: 'I already have it cloned locally',
+			},
+			{
+				value: 'later',
+				label: 'Skip for now',
+				hint: isFirstSetup ? 'you can always come back' : 'already set up',
+			},
+		],
+	});
+
+	if (isCancel(action)) {
+		cancel('Setup cancelled.');
+		process.exit(0);
+	}
+
+	if (action === 'clone') {
+		await cloneAndInit(remote, repoName);
+	} else if (action === 'existing') {
+		await useExisting();
+	} else {
+		note(
+			[
+				`git clone https://github.com/${catalogShort}`,
+				`cd ${repoName}`,
+				'flare init',
+			].join('\n'),
+			"Whenever you're ready",
+		);
+	}
+
+	outro("You're all set!");
 }
