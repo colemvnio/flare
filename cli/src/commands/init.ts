@@ -1,6 +1,7 @@
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import pc from 'picocolors';
+import { offerOpenInEditor } from '../editor.js';
 import {
 	cancel,
 	confirm,
@@ -226,6 +227,8 @@ export async function init(
 			'Next steps',
 		);
 	}
+
+	await offerOpenInEditor(resolve(skillDir), `Open ${skillDir}/ in your editor?`);
 
 	outro('Skill scaffolded.');
 }
