@@ -49,22 +49,41 @@ function getGhToken(): string | null {
 	}
 }
 
-const EDITORS = [
-	{ cmd: 'cursor',   label: 'Cursor' },
-	{ cmd: 'windsurf', label: 'Windsurf' },
-	{ cmd: 'code',     label: 'VS Code' },
-	{ cmd: 'zed',      label: 'Zed' },
-] as const;
+const EDITORS: Array<{ cmd: string; label: string }> = [
+	{ cmd: 'cursor',    label: 'Cursor' },
+	{ cmd: 'windsurf',  label: 'Windsurf' },
+	{ cmd: 'code',      label: 'VS Code' },
+	{ cmd: 'zed',       label: 'Zed' },
+	{ cmd: 'webstorm',  label: 'WebStorm' },
+	{ cmd: 'idea',      label: 'IntelliJ IDEA' },
+	{ cmd: 'pycharm',   label: 'PyCharm' },
+	{ cmd: 'goland',    label: 'GoLand' },
+];
+
+// JetBrains Toolbox drops shell scripts here when "Generate shell scripts" is enabled.
+const TOOLBOX_SCRIPTS = join(homedir(), 'Library', 'Application Support', 'JetBrains', 'Toolbox', 'scripts');
+
+function resolveCmd(cmd: string): string | null {
+	// Check $PATH first
+	try {
+		execSync(`which ${cmd}`, { stdio: 'pipe', cwd: homedir() });
+		return cmd;
+	} catch {}
+	// Check JetBrains Toolbox scripts dir (macOS)
+	if (process.platform === 'darwin') {
+		const toolboxCmd = join(TOOLBOX_SCRIPTS, cmd);
+		if (existsSync(toolboxCmd)) return toolboxCmd;
+	}
+	return null;
+}
 
 function detectEditors(): Array<{ cmd: string; label: string }> {
-	return EDITORS.filter((ed) => {
-		try {
-			execSync(`which ${ed.cmd}`, { stdio: 'pipe', cwd: homedir() });
-			return true;
-		} catch {
-			return false;
-		}
-	});
+	const found: Array<{ cmd: string; label: string }> = [];
+	for (const ed of EDITORS) {
+		const resolved = resolveCmd(ed.cmd);
+		if (resolved) found.push({ cmd: resolved, label: ed.label });
+	}
+	return found;
 }
 
 async function offerOpenInEditor(catalogPath: string): Promise<void> {
