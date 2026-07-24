@@ -7,7 +7,7 @@ export type AgentType =
 	| 'opencode'
 	| 'github-copilot'
 	| 'pi'
-	| 'windsurf';
+;
 
 export interface AgentConfig {
 	name: AgentType;

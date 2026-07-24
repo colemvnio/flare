@@ -46,12 +46,6 @@ export const AGENTS: AgentConfig[] = [
 		directories: { skill: '.agents/skills' },
 		globalDirectories: { skill: join(home, '.pi', 'agent', 'skills') },
 	},
-	{
-		name: 'windsurf',
-		displayName: 'Windsurf',
-		directories: { skill: '.windsurf/skills' },
-		globalDirectories: { skill: join(home, '.codeium', 'windsurf', 'skills') },
-	},
 ];
 
 const DETECT_DIRS: Record<AgentType, string> = {
@@ -61,7 +55,6 @@ const DETECT_DIRS: Record<AgentType, string> = {
 	opencode: join(xdgConfig, 'opencode'),
 	'github-copilot': join(home, '.copilot'),
 	pi: join(home, '.pi'),
-	windsurf: join(home, '.codeium', 'windsurf'),
 };
 
 export function detectAgents(): AgentConfig[] {
