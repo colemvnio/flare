@@ -157,6 +157,17 @@ async function resolveCatalog(
 		);
 		await waitForRepo(token, owner, CATALOG_REPO);
 		catalogSpin.stop('Catalog ready.');
+		note(
+			[
+				'Your catalog uses GitHub Actions to keep its index up to date.',
+				'Make sure Actions are enabled for this repo:',
+				'',
+				`  https://github.com/${owner}/${CATALOG_REPO}/settings/actions`,
+				'',
+				'Set "Allow all actions and reusable workflows" so the CI can run.',
+			].join('\n'),
+			'Enable GitHub Actions',
+		);
 		return forkUrl;
 	} catch (err) {
 		catalogSpin.stop('Failed.');
