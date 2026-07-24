@@ -50,7 +50,6 @@ function getGhToken(): string | null {
 	}
 }
 
-
 function expandPath(input: string): string {
 	const trimmed = input.trim();
 	return resolve(trimmed.startsWith('~') ? join(homedir(), trimmed.slice(1)) : trimmed);
@@ -61,14 +60,14 @@ async function pickOwner(
 	username: string,
 ): Promise<{ owner: string; isOrg: boolean }> {
 	const catalogType = await select({
-		message: 'Who are you setting up for?',
+		message: "Who's the catalog for?",
 		options: [
 			{
 				value: 'individual',
 				label: 'Just me',
 				hint: 'personal skills catalog',
 			},
-			{ value: 'team', label: 'A team or company', hint: 'shared org catalog' },
+			{ value: 'team', label: 'My team', hint: 'shared org catalog' },
 		],
 	});
 
@@ -82,7 +81,7 @@ async function pickOwner(
 	}
 
 	const orgsSpin = spinner();
-	orgsSpin.start('Fetching your GitHub orgs…');
+	orgsSpin.start('Looking up your GitHub orgs…');
 	const orgResult = await getUserOrgs(token);
 
 	if (!orgResult.ok && orgResult.scopeError) {
@@ -132,11 +131,11 @@ async function resolveCatalog(
 	isOrg: boolean,
 ): Promise<string> {
 	const catalogSpin = spinner();
-	catalogSpin.start('Checking for existing catalog…');
+	catalogSpin.start('Looking for your catalog…');
 	const check = await checkRepo(token, owner, CATALOG_REPO);
 
 	if (check === 'exists') {
-		catalogSpin.stop('Found existing catalog.');
+		catalogSpin.stop('Found your catalog.');
 		return `https://github.com/${owner}/${CATALOG_REPO}`;
 	}
 
@@ -157,23 +156,17 @@ async function resolveCatalog(
 			isOrg ? owner : undefined,
 		);
 		await waitForRepo(token, owner, CATALOG_REPO);
-		catalogSpin.stop('Catalog ready.');
+		catalogSpin.stop("Catalog's ready.");
 
 		const actionsUrl = `https://github.com/${owner}/${CATALOG_REPO}/settings/actions`;
-		log.info(
-			[
-				'Your catalog uses GitHub Actions to regenerate its index on every push.',
-				`Enable it now: ${actionsUrl}`,
-				'Set "Allow all actions and reusable workflows".',
-			].join('\n'),
-		);
+		log.info(`Your catalog uses GitHub Actions to stay up to date. Enable it here: ${actionsUrl}`);
 
 		// Auto-confirm after 5s so setup never hangs.
 		const autoTimer = setTimeout(() => {
 			process.stdin.emit('data', Buffer.from('y\n'));
 		}, 5000);
 
-		await confirm({ message: "I've enabled GitHub Actions (auto-continues in 5s)" });
+		await confirm({ message: "Done. GitHub Actions is enabled (auto-continues in 5s)" });
 		clearTimeout(autoTimer);
 
 		return forkUrl;
@@ -229,7 +222,7 @@ async function useExisting(): Promise<void> {
 			const expanded = expandPath(val);
 			if (!existsSync(expanded)) return `${expanded} does not exist.`;
 			if (!existsSync(join(expanded, 'flare.json')))
-				return `No flare.json found in ${expanded} — not a catalog repo.`;
+				return `No flare.json found in ${expanded}. Not a catalog repo.`;
 		},
 	});
 
@@ -263,38 +256,20 @@ export async function setup(): Promise<void> {
 	console.clear();
 	renderBanner();
 
-	intro('Welcome to Flare - AI skills for your whole team.');
-
-	const provider = await select({
-		message: 'Which Git provider are you using?',
-		options: [
-			{ value: 'github', label: 'GitHub', hint: 'supported' },
-			{ value: 'gitlab', label: 'GitLab', hint: 'coming soon' },
-		],
-	});
-
-	if (isCancel(provider)) {
-		cancel('Setup cancelled.');
-		process.exit(0);
-	}
-
-	if (provider !== 'github') {
-		cancel('GitLab support is coming soon.');
-		process.exit(1);
-	}
+	intro("Let's get your team wired up.");
 
 	const method = await select({
-		message: 'How would you like to authenticate?',
+		message: 'How do you want to connect to GitHub?',
 		options: [
 			{
 				value: 'auto',
-				label: 'Auto setup',
-				hint: 'use your existing GitHub CLI login',
+				label: 'Use my GitHub CLI login',
+				hint: 'uses your existing gh auth session',
 			},
 			{
 				value: 'manual',
-				label: 'Enter a token',
-				hint: 'paste a personal access token (PAT)',
+				label: 'Paste a personal access token',
+				hint: 'generate one at github.com/settings/tokens',
 			},
 		],
 	});
@@ -308,7 +283,7 @@ export async function setup(): Promise<void> {
 
 	if (method === 'auto') {
 		const tokenSpin = spinner();
-		tokenSpin.start('Fetching GitHub token…');
+		tokenSpin.start('Grabbing your GitHub token…');
 		const ghToken = getGhToken();
 
 		if (!ghToken) {
@@ -320,7 +295,7 @@ export async function setup(): Promise<void> {
 		}
 
 		token = ghToken;
-		tokenSpin.stop('Token fetched.');
+		tokenSpin.stop('Got it.');
 	} else {
 		const input = await password({
 			message: 'Paste your GitHub personal access token:',
@@ -335,16 +310,16 @@ export async function setup(): Promise<void> {
 	}
 
 	const verifySpin = spinner();
-	verifySpin.start('Verifying token…');
+	verifySpin.start('Checking that token…');
 	const username = await getAuthenticatedUser(token);
 
 	if (!username) {
-		verifySpin.stop('Token verification failed.');
+		verifySpin.stop('Token check failed.');
 		cancel('Invalid token. Check your PAT and try again.');
 		process.exit(1);
 	}
 
-	verifySpin.stop('Token verified.');
+	verifySpin.stop('Looks good.');
 
 	const { owner, isOrg } = await pickOwner(token, username);
 
@@ -380,16 +355,16 @@ export async function setup(): Promise<void> {
 	);
 
 	const action = await select({
-		message: 'How would you like to work with your catalog?',
+		message: 'What do you want to do with your catalog?',
 		options: [
 			{
 				value: 'clone',
-				label: 'Clone it to this machine',
+				label: 'Clone it here',
 				hint: isFirstSetup ? 'recommended' : undefined,
 			},
 			{
 				value: 'existing',
-				label: 'I already have it cloned locally',
+				label: "I've got it already",
 			},
 			{
 				value: 'later',
@@ -419,5 +394,5 @@ export async function setup(): Promise<void> {
 		);
 	}
 
-	outro("You're all set!");
+	outro("You're in. Go build something.");
 }
