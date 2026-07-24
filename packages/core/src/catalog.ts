@@ -32,10 +32,13 @@ function readCache(): CacheEntry | null {
 
 function writeCache(data: FlareJson, prevFirstSeen: Record<string, number>): void {
 	const now = Date.now();
+	const isBaseline = Object.keys(prevFirstSeen).length === 0;
 	const firstSeen: Record<string, number> = { ...prevFirstSeen };
 	for (const artifact of data.artifacts) {
 		if (!(artifact.name in firstSeen)) {
-			firstSeen[artifact.name] = now;
+			// Baseline fetch: stamp 0 so existing skills never appear as new.
+			// Subsequent fetches: real timestamp so genuinely new skills surface.
+			firstSeen[artifact.name] = isBaseline ? 0 : now;
 		}
 	}
 	mkdirSync(CACHE_DIR, { recursive: true });
