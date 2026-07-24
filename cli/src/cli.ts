@@ -51,17 +51,24 @@ function printFooter(): void {
 				return ar !== undefined && ar.version !== en.version;
 			}).length;
 			if (stale > 0) {
-				hints.push(`↑ ${stale} update${stale === 1 ? '' : 's'} available — run flare sync`);
+				hints.push(
+					pc.bold(pc.yellow(`↑ ${stale} update${stale === 1 ? '' : 's'} available`)) +
+					pc.dim(' — run flare sync'),
+				);
 			}
 		}
 
 		const newSkills = readNewSkills();
 		if (newSkills.length > 0) {
-			hints.push(`✦ new: ${newSkills.join(', ')}`);
+			hints.push(
+				gradient(FLARE_GRADIENT)(pc.bold(`✦ New skill${newSkills.length === 1 ? '' : 's'}:`)) +
+				' ' + pc.bold(newSkills.join(', ')) +
+				pc.dim(' — run flare pull'),
+			);
 		}
 
 		if (hints.length > 0) {
-			updateLine = pc.dim(`  ${hints.join('  ·  ')}\n`);
+			updateLine = `  ${hints.join(pc.dim('  ·  '))}\n`;
 		}
 	} catch {
 		// never let a stale-check error surface
