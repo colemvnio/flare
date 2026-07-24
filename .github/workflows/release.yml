@@ -1,0 +1,59 @@
+name: Release
+
+on:
+  # Disabled until the npm publish pipeline is ready to go live.
+  # Uncomment to auto-run on pushes touching the CLI's release-relevant paths.
+  # push:
+  #   branches:
+  #     - main
+  #   paths:
+  #     - 'cli/**'
+  #     - 'packages/core/**'
+  #     - 'packages/types/**'
+  #     - 'mcp-server/**'
+  #     - 'release-please-config.json'
+  #     - '.release-please-manifest.json'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  release-please:
+    runs-on: ubuntu-latest
+    outputs:
+      release_created: ${{ steps.release.outputs['cli--release_created'] }}
+      tag_name: ${{ steps.release.outputs['cli--tag_name'] }}
+    steps:
+      - uses: googleapis/release-please-action@v4
+        id: release
+        with:
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+
+  publish:
+    needs: release-please
+    if: ${{ needs.release-please.outputs.release_created }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.release-please.outputs.tag_name }}
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          registry-url: https://registry.npmjs.org
+
+      - run: pnpm install --frozen-lockfile
+
+      - run: pnpm --filter @tryflare/cli build
+
+      - run: pnpm --filter @tryflare/cli publish --no-git-checks --access public
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
